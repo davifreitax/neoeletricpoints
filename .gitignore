@@ -1,0 +1,31 @@
+# dependencies
+node_modules/
+.npm
+
+# builds
+.next/
+out/
+dist/
+
+# capacitor / native
+android/
+ios/
+
+# local env
+.env
+.env.local
+.env*.local
+.env.production
+
+# logs
+*.log
+npm-debug.log*
+
+# os
+.DS_Store
+Thumbs.db
+
+# ide
+.vscode/
+.idea/
+*.swp
