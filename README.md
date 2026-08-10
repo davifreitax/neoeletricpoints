@@ -13,9 +13,6 @@ originados de bases KMZ e exibidos em mapa interativo com clustering, filtros, b
 
 ---
 
-## 🚀 Demo
-
-[Deploy na Vercel] — _(adicionar link após o primeiro deploy)_
 
 ---
 
@@ -119,14 +116,6 @@ node scripts/convert.mjs   # roda da raiz; lê *.kmz e escreve public/data/*
 
 ---
 
-## ☁️ Deploy (Vercel)
-
-O projeto está configurado para deploy direto na Vercel:
-
-1. Conecte o repositório ao painel da Vercel (importação automática detecta Next.js);
-2. Build command: `npm run build` · Output dir: `.next`;
-3. Nenhuma variável de ambiente obrigatória (arquivo `.env.example` incluído como
-   referência opcional para customizações futuras).
 
 ---
 
