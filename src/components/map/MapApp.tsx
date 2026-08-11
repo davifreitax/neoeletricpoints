@@ -376,7 +376,7 @@ export function MapApp() {
   const types = meta?.types || {};
 
   return (
-    <div className="flex h-full w-full flex-col overflow-hidden lg:flex-row">
+    <div className="flex h-full w-full flex-col overflow-hidden lg:flex-row p-3 gap-3">
       <Sidebar
         meta={meta}
         loading={loading}
@@ -399,7 +399,7 @@ export function MapApp() {
         locating={locating}
       />
 
-      <div className="relative min-h-0 flex-1">
+      <div className="relative min-h-0 flex-1 rounded-xl border border-border bg-surface-2 shadow-2xl">
         <MapContainer
           center={BRAZIL_CENTER}
           zoom={DEFAULT_ZOOM}
@@ -456,18 +456,20 @@ export function MapApp() {
 function ZoomButtons() {
   const map = useMap();
   return (
-    <div className="absolute bottom-3 right-3 z-[1000] flex flex-col overflow-hidden rounded border border-zinc-300 shadow">
+    <div className="absolute bottom-4 right-4 z-[1000] flex flex-col overflow-hidden rounded-lg border border-border shadow-lg glass">
       <button
         onClick={() => map.zoomIn()}
-        className="flex h-8 w-8 items-center justify-center bg-white text-lg text-zinc-800 hover:bg-zinc-100"
+        className="flex h-9 w-9 items-center justify-center rounded text-lg text-foreground transition-all duration-200 hover:bg-accent hover:text-white focus:outline-none focus:ring-2 focus:ring-accent"
         aria-label="Aproximar"
+        title="Aproximar"
       >
         +
       </button>
       <button
         onClick={() => map.zoomOut()}
-        className="flex h-8 w-8 items-center justify-center border-t border-zinc-200 bg-white text-lg text-zinc-800 hover:bg-zinc-100"
+        className="flex h-9 w-9 items-center justify-center rounded text-lg text-foreground transition-all duration-200 hover:bg-accent hover:text-white focus:outline-none focus:ring-2 focus:ring-accent"
         aria-label="Afastar"
+        title="Afastar"
       >
         −
       </button>

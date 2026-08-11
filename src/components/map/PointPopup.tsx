@@ -9,9 +9,9 @@ function fmtCoord(v: number): string {
 function Row({ label, value }: { label: string; value: string }) {
   if (!value) return null;
   return (
-    <div className="flex justify-between gap-3 border-b border-zinc-100 py-0.5 text-xs">
-      <span className="shrink-0 text-zinc-500">{label}</span>
-      <span className="text-right font-medium text-zinc-800">{value}</span>
+    <div className="flex justify-between gap-3 border-b border-border/60 py-1 text-xs">
+      <span className="shrink-0 text-muted-2">{label}</span>
+      <span className="text-right font-medium text-foreground">{value}</span>
     </div>
   );
 }
@@ -57,26 +57,26 @@ export function PointPopup({
   ];
 
   return (
-    <div className="w-60 min-w-52 text-left">
-      <div className="mb-1 flex items-center gap-2">
+    <div className="w-64 min-w-56 text-left">
+      <div className="mb-2 flex items-center gap-2">
         <span
           className="inline-block h-3 w-3 shrink-0 rounded-full"
           style={{ background: type.color }}
         />
-        <span className="truncate text-sm font-bold text-zinc-900">{type.label}</span>
+        <span className="truncate text-sm font-bold text-foreground">{type.label}</span>
       </div>
       {point.nome && point.nome !== point.id && (
-        <div className="mb-1 truncate text-xs text-zinc-600">{point.nome}</div>
+        <div className="mb-2 truncate text-xs text-muted-2">{point.nome}</div>
       )}
       {rows.map(([k, v]) =>
         v ? <Row key={k} label={k} value={v} /> : null
       )}
-      <div className="mt-1.5 flex flex-wrap gap-1.5">
+      <div className="mt-2 flex flex-wrap gap-1.5">
         <a
           href={gmaps}
           target="_blank"
           rel="noopener noreferrer"
-          className="rounded bg-blue-600 px-2 py-1 text-[11px] font-semibold text-white hover:bg-blue-700"
+          className="rounded-lg bg-accent px-2.5 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-accent-hover focus:outline-none focus:ring-1 focus:ring-accent"
         >
           Google Maps
         </a>
@@ -84,20 +84,18 @@ export function PointPopup({
           href={routeUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="rounded bg-emerald-600 px-2 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700"
+          className="rounded-lg bg-emerald-500 px-2.5 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-400"
         >
           Gerar rota
         </a>
         <button
           onClick={copy}
-          className="rounded border border-zinc-300 px-2 py-1 text-[11px] font-semibold text-zinc-700 hover:bg-zinc-100"
+          className="rounded-lg border border-border bg-surface-2 px-2.5 py-1 text-[11px] font-semibold text-foreground transition-colors hover:bg-surface focus:outline-none focus:ring-1 focus:ring-accent"
         >
           Copiar coordenadas
         </button>
       </div>
-      <div className="mt-1 text-[11px] text-zinc-500">
-        {coordsLabel}
-      </div>
+      <div className="mt-1.5 text-[11px] text-muted-2">{coordsLabel}</div>
     </div>
   );
 }

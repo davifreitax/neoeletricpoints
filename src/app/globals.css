@@ -1,16 +1,47 @@
 @import "tailwindcss";
 @import "leaflet/dist/leaflet.css";
 
+/* ==========================================================================
+   Design tokens (Tailwind v4 via @theme). All colors are CSS vars so they can
+   be referenced in plain CSS (Leaflet overrides) and as Tailwind classes.
+   ========================================================================== */
 :root {
-  --background: #0a0a0a;
-  --foreground: #ededed;
+  --background: #0a0a0e;
+  --surface: #111118;
+  --surface-2: #16161f;
+  --border: #1f2027;
+  --border-muted: #262730;
+  --foreground: #e5e7eb;
+  --muted: #94a3b8;
+  --muted-2: #64758b;
+  --accent: #3b82f6;
+  --accent-hover: #2563eb;
+  --radius: 0.75rem;
+  --radius-lg: 1rem;
 }
 
 @theme inline {
   --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-border-muted: var(--border-muted);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --color-muted: var(--muted);
+  --color-muted-2: var(--muted-2);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --font-sans: var(--font-inter);
   --font-mono: var(--font-geist-mono);
+  --radius: var(--radius);
+  --radius-lg: var(--radius-lg);
+}
+
+/* ==========================================================================
+   Base styles
+   ========================================================================== */
+html {
+  scroll-behavior: smooth;
 }
 
 html,
@@ -21,10 +52,90 @@ body {
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), var(--font-inter), -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
-/* Leaflet custom marker pin */
+@supports (backdrop-filter: blur()) or (-webkit-backdrop-filter: blur()) {
+  .glass {
+    background: color-mix(in srgb, var(--surface-2) 65%, transparent);
+    border: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+}
+
+/* ==========================================================================
+   Scrollbars — dark theme
+   ========================================================================== */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-muted);
+  border-radius: 4px;
+  transition: background-color 0.2s ease;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
+}
+
+/* ==========================================================================
+   Leaflet overrides — integrate popups, pins and controls with the dark theme
+   ========================================================================== */
+.leaflet-container {
+  background: #0d1117;
+  font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    sans-serif;
+}
+.leaflet-popup-content-wrapper {
+  background: var(--surface-2);
+  color: var(--foreground);
+  border-radius: 0.75rem;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+  border: 1px solid var(--border);
+}
+.leaflet-popup-tip {
+  background: var(--surface-2);
+  border-top: 1px solid var(--border);
+}
+.leaflet-popup-tip svg {
+  fill: var(--surface-2);
+}
+.leaflet-popup-close-button {
+  color: var(--muted);
+  transition: color 0.2s ease;
+}
+.leaflet-popup-close-button:hover {
+  color: var(--foreground);
+}
+.leaflet-popup-content {
+  margin: 0;
+}
+.leaflet-popup-content-wrapper {
+  padding: 0.875rem;
+}
+.leaflet-control-attribution {
+  background: color-mix(in srgb, var(--surface-2) 70%, transparent) !important;
+  padding: 2px 6px !important;
+  border-radius: 0.375rem !important;
+  color: var(--muted-2) !important;
+  font-weight: 500 !important;
+}
+
+/* ==========================================================================
+   Custom pin + cluster markers
+   ========================================================================== */
 .nep-pin {
   display: flex;
   align-items: center;
@@ -32,13 +143,23 @@ body {
   width: 26px;
   height: 26px;
   border-radius: 9999px;
-  border: 2px solid #fff;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  border: 2px solid #f8fafc;
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.4),
+    0 0 0 2px color-mix(in srgb, var(--background) 60%, transparent);
   font-size: 8px;
   font-weight: 700;
   color: #fff;
   line-height: 1;
   box-sizing: border-box;
+  transition: transform 0.15s ease, box-shadow 0.2s ease;
+}
+.leaflet-marker-icon:hover .nep-pin {
+  transform: scale(1.18);
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.55),
+    0 0 0 4px color-mix(in srgb, var(--background) 40%, transparent),
+    0 0 10px currentColor;
 }
 
 /* Cluster circle */
@@ -49,11 +170,20 @@ body {
   width: 100%;
   height: 100%;
   border-radius: 9999px;
-  background: rgba(59, 130, 246, 0.75);
-  border: 2px solid #fff;
+  background: color-mix(in srgb, #3b82f6 65%, #fff 35%);
+  border: 2px solid #f8fafc;
   color: #fff;
   font-weight: 700;
   font-size: 11px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.45),
+    0 0 0 2px color-mix(in srgb, var(--background) 60%, transparent);
   box-sizing: border-box;
+  transition: transform 0.15s ease, box-shadow 0.2s ease;
+}
+.leaflet-marker-icon:hover .nep-cluster {
+  transform: scale(1.12);
+  box-shadow:
+    0 4px 14px rgba(0, 0, 0, 0.55),
+    0 0 0 4px color-mix(in srgb, var(--background) 40%, transparent);
 }

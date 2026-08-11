@@ -25,6 +25,15 @@ interface SidebarProps {
   locating: boolean;
 }
 
+function StatCard({ value, label }: { value: number; label: string }) {
+  return (
+    <div className="rounded-xl border border-border bg-surface-2 p-3 text-center transition-colors hover:bg-surface">
+      <div className="text-2xl font-bold text-foreground">{value.toLocaleString('pt-BR')}</div>
+      <div className="text-[10px] uppercase tracking-wider text-muted-2">{label}</div>
+    </div>
+  );
+}
+
 export function Sidebar(props: SidebarProps) {
   const { meta, loading, error, search, setSearch, filteredCount, totalCount } = props;
   const sortedTypes = useMemo(
@@ -56,35 +65,53 @@ export function Sidebar(props: SidebarProps) {
   const showResults = search.trim().length > 0;
 
   return (
-    <aside className="flex h-full w-full shrink-0 flex-col border-b border-zinc-200 bg-white lg:w-80 lg:border-b-0 lg:border-r">
-      <div className="flex items-center justify-between gap-2 border-b border-zinc-200 bg-zinc-900 px-4 py-3">
-        <div className="flex items-center gap-2">
-          <img src="/ícone.png" alt="" className="h-7 w-7 shrink-0 rounded object-contain bg-zinc-800 p-0.5" />
+    <aside className="flex h-full w-full shrink-0 flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-xl lg:w-80">
+      <div className="flex items-center justify-between gap-2 border-b border-border bg-surface-2 px-4 py-3">
+        <div className="flex items-center gap-2.5">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/ícone.png"
+            alt=""
+            className="h-7 w-7 shrink-0 rounded object-contain"
+            aria-hidden
+          />
           <div>
-            <h1 className="text-sm font-bold uppercase tracking-wide text-zinc-100">
+            <h1 className="text-sm font-bold uppercase tracking-wide text-foreground">
               NEP — Neo Eletric Points
             </h1>
-            <p className="text-[11px] text-zinc-400">
-              Pontos elétricos · RJ
-            </p>
+            <p className="text-[11px] text-muted">Pontos elétricos · RJ</p>
           </div>
         </div>
-        <span className="rounded bg-blue-600 px-2 py-1 text-[10px] font-bold text-white">
+        <span className="rounded bg-accent px-2 py-1 text-[10px] font-bold text-white">
           {meta ? `${meta.bases.length} bases` : '—'}
         </span>
       </div>
 
       <div className="flex-1 overflow-y-auto p-3">
         {loading && (
-          <div className="py-8 text-center text-sm text-zinc-500">
+          <div className="flex items-center gap-2 py-8 text-center text-sm text-muted">
+            <svg
+              className="h-3.5 w-3.5 animate-spin"
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+            >
+              <circle className="opacity-30" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" />
+              <path
+                className="opacity-70"
+                fill="currentColor"
+                d="M4 12a8 8 0 018-8v8H4z"
+              />
+            </svg>
             Carregando dados…
           </div>
         )}
         {!loading && error && (
-          <div className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          <div className="rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-300">
             {error}
           </div>
         )}
+
         {!loading && !error && meta && (
           <>
             {/* Search */}
@@ -95,12 +122,28 @@ export function Sidebar(props: SidebarProps) {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Buscar código, nome, cidade, alimentador…"
-                  className="w-full rounded border border-zinc-300 px-3 py-2 text-sm text-zinc-800 outline-none placeholder:text-zinc-400 focus:border-blue-500"
+                  className="peer w-full rounded-lg border border-border bg-surface-2 px-3 py-2 pl-9 text-sm text-foreground placeholder-muted-2 outline-none transition-colors focus:border-accent focus:bg-surface"
                 />
+                <svg
+                  className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted peer-focus:text-accent"
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="11" cy="11" r="8" />
+                  <line x1="21" y1="21" x2="15.636" y2="15.636" />
+                </svg>
                 {showResults && (
-                  <div className="absolute left-0 right-0 top-full z-20 mt-1 max-h-72 overflow-y-auto rounded border border-zinc-200 bg-white shadow-lg">
+                  <div className="absolute left-0 right-0 top-full z-20 mt-1 max-h-72 overflow-y-auto rounded-lg border border-border bg-surface-2 shadow-xl">
                     {results.length === 0 ? (
-                      <div className="px-3 py-2 text-xs text-zinc-500">
+                      <div className="px-3 py-2 text-xs text-muted-2">
                         Nenhum ponto encontrado para “{search}”.
                       </div>
                     ) : (
@@ -113,24 +156,22 @@ export function Sidebar(props: SidebarProps) {
                               props.onSelect(r);
                               setSearch('');
                             }}
-                            className="flex w-full items-center gap-2 border-b border-zinc-100 px-3 py-2 text-left hover:bg-blue-50"
+                            className="flex w-full items-center gap-2 border-b border-border/50 px-3 py-2 text-left text-sm text-foreground transition-colors last:border-0 hover:bg-accent/10"
                           >
                             <span
                               className="inline-block h-3 w-3 shrink-0 rounded-full"
                               style={{ background: t.color }}
                             />
                             <span className="min-w-0 flex-1">
-                              <span className="block truncate text-xs font-bold text-zinc-800">
+                              <span className="block truncate text-xs font-bold text-foreground">
                                 {r.id || r.nome}
                               </span>
-                              <span className="block truncate text-[11px] text-zinc-500">
+                              <span className="block truncate text-[11px] text-muted-2">
                                 {r.nome !== r.id ? r.nome + ' · ' : ''}
                                 {t.label} · {r.cidade}
                               </span>
                             </span>
-                            <span className="shrink-0 text-[10px] text-zinc-400">
-                              {r.base}
-                            </span>
+                            <span className="shrink-0 text-[10px] text-muted-2">{r.base}</span>
                           </button>
                         );
                       })
@@ -138,48 +179,46 @@ export function Sidebar(props: SidebarProps) {
                   </div>
                 )}
               </div>
-              <p className="mt-1 text-[11px] text-zinc-400">
+              <p className="mt-1 text-[11px] text-muted-2">
                 {filteredCount.toLocaleString('pt-BR')} de {totalCount.toLocaleString('pt-BR')} pontos
               </p>
             </div>
 
             {/* Summary */}
             <div className="mb-3 grid grid-cols-2 gap-2">
-              <div className="rounded border border-zinc-200 bg-zinc-50 p-2">
-                <div className="text-lg font-bold text-zinc-800">
-                  {totalCount.toLocaleString('pt-BR')}
-                </div>
-                <div className="text-[10px] uppercase text-zinc-500">Pontos</div>
-              </div>
-              <div className="rounded border border-zinc-200 bg-zinc-50 p-2">
-                <div className="text-lg font-bold text-zinc-800">
-                  {meta.totalLines.toLocaleString('pt-BR')}
-                </div>
-                <div className="text-[10px] uppercase text-zinc-500">Linhas</div>
-              </div>
+              <StatCard value={totalCount} label="Pontos" />
+              <StatCard value={meta.totalLines} label="Linhas" />
             </div>
 
             {/* Bases */}
             <section className="mb-3">
-              <h2 className="mb-1 text-xs font-bold uppercase text-zinc-500">Bases</h2>
+              <h2 className="mb-1 text-xs font-bold uppercase tracking-wider text-muted-2">
+                Bases
+              </h2>
               <div className="flex flex-wrap gap-1.5">
-                {meta.bases.map((b) => (
-                  <button
-                    key={b.slug}
-                    onClick={() => props.toggleLines(b.slug)}
-                    title={`Linhas de ${b.name}`}
-                    className="flex items-center gap-1.5 rounded border border-zinc-300 px-2 py-1 text-[11px] text-zinc-700 hover:bg-zinc-100"
-                  >
-                    {props.linesByBase[b.slug] ? '✓' : props.linesLoading[b.slug] ? '…' : ''}
-                    {b.name}
-                  </button>
-                ))}
+                {meta.bases.map((b) => {
+                  const active = props.linesByBase[b.slug];
+                  return (
+                    <button
+                      key={b.slug}
+                      onClick={() => props.toggleLines(b.slug)}
+                      title={`Linhas de ${b.name}`}
+                      className={`inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-2 px-2.5 py-1 text-[11px] font-medium text-foreground transition-all duration-200 hover:border-accent hover:bg-accent/10 hover:text-accent focus:outline-none focus:ring-1 focus:ring-accent ${
+                        active ? 'border-accent bg-accent/10 text-accent' : ''
+                      }`}
+                    >
+                      {active ? '✓' : props.linesLoading[b.slug] ? '…' : ''}
+                      {b.name}
+                    </button>
+                  );
+                })}
               </div>
-              <label className="mt-2 flex items-center gap-2 text-xs text-zinc-700">
+              <label className="mt-2 flex items-center gap-2 text-xs text-foreground">
                 <input
                   type="checkbox"
                   checked={props.showAllLines}
                   onChange={(e) => props.setShowAllLines(e.target.checked)}
+                  className="h-3.5 w-3.5 accent-accent"
                 />
                 Exibir linhas carregadas
               </label>
@@ -188,12 +227,20 @@ export function Sidebar(props: SidebarProps) {
             {/* Types / Legend */}
             <section className="mb-3">
               <div className="mb-1 flex items-center justify-between">
-                <h2 className="text-xs font-bold uppercase text-zinc-500">Tipos visíveis</h2>
+                <h2 className="text-xs font-bold uppercase tracking-wider text-muted-2">
+                  Tipos visíveis
+                </h2>
                 <div className="flex gap-2 text-[10px] font-semibold">
-                  <button className="text-blue-600 hover:underline" onClick={() => toggleAllTypes(true)}>
+                  <button
+                    className="text-accent hover:underline"
+                    onClick={() => toggleAllTypes(true)}
+                  >
                     Todos
                   </button>
-                  <button className="text-blue-600 hover:underline" onClick={() => toggleAllTypes(false)}>
+                  <button
+                    className="text-accent hover:underline"
+                    onClick={() => toggleAllTypes(false)}
+                  >
                     Nenhum
                   </button>
                 </div>
@@ -204,20 +251,22 @@ export function Sidebar(props: SidebarProps) {
                   return (
                     <label
                       key={t.key}
-                      className={`flex w-full cursor-pointer items-center gap-2 rounded px-1 py-0.5 text-xs hover:bg-zinc-50 ${on ? '' : 'opacity-40'}`}
+                      className={`flex w-full cursor-pointer items-center gap-2 rounded-lg px-1.5 py-1 text-xs text-foreground transition-colors hover:bg-accent/10 ${
+                        on ? '' : 'opacity-45'
+                      }`}
                     >
                       <input
                         type="checkbox"
                         checked={on}
                         onChange={() => toggleType(t.key)}
-                        className="accent-blue-600"
+                        className="h-3.5 w-3.5 accent-accent"
                       />
                       <span
                         className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
                         style={{ background: t.color }}
                       />
-                      <span className="flex-1 truncate text-zinc-700">{t.label}</span>
-                      <span className="shrink-0 text-[10px] text-zinc-400">
+                      <span className="flex-1 truncate">{t.label}</span>
+                      <span className="shrink-0 text-[10px] text-muted-2">
                         {meta.countsByType[t.key]?.toLocaleString('pt-BR')}
                       </span>
                     </label>
@@ -228,14 +277,17 @@ export function Sidebar(props: SidebarProps) {
 
             {/* Cities */}
             <section className="mb-3">
-              <h2 className="mb-1 text-xs font-bold uppercase text-zinc-500">
-                Cidades <span className="font-normal normal-case text-zinc-400">({sortedCities.length})</span>
+              <h2 className="mb-1 text-xs font-bold uppercase tracking-wider text-muted-2">
+                Cidades <span className="font-normal normal-case text-muted-2">({sortedCities.length})</span>
               </h2>
               <div className="max-h-40 space-y-0.5 overflow-y-auto pr-1">
                 {sortedCities.map(([city, count]) => (
-                  <div key={city} className="flex items-center justify-between px-1 py-0.5 text-xs">
-                    <span className="truncate text-zinc-700">{city}</span>
-                    <span className="shrink-0 text-[10px] text-zinc-400">
+                  <div
+                    key={city}
+                    className="flex items-center justify-between rounded-lg px-1.5 py-0.5 text-xs text-foreground"
+                  >
+                    <span className="truncate text-muted-2">{city}</span>
+                    <span className="shrink-0 text-[10px] text-muted-2">
                       {count.toLocaleString('pt-BR')}
                     </span>
                   </div>
@@ -244,15 +296,15 @@ export function Sidebar(props: SidebarProps) {
             </section>
 
             {/* Geolocation */}
-            <section className="mb-3 rounded border border-zinc-200 bg-zinc-50 p-2">
+            <section className="mb-3 rounded-xl border border-border bg-surface-2 p-3 transition-colors hover:bg-surface">
               <button
                 onClick={props.onLocate}
                 disabled={props.locating}
-                className="w-full rounded bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+                className="w-full rounded-lg bg-emerald-500 px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-emerald-600 disabled:opacity-50"
               >
                 {props.locating ? 'Localizando…' : 'Usar minha localização'}
               </button>
-              <p className="mt-1 text-[10px] text-zinc-400">
+              <p className="mt-1 text-[11px] text-muted-2">
                 Define a origem das rotas para os pontos.
               </p>
             </section>
