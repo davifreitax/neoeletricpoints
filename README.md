@@ -13,6 +13,11 @@ originados de bases KMZ e exibidos em mapa interativo com clustering, filtros, b
 
 ---
 
+## 🚀 Demo
+
+Aplicação online (deploy contínuo na Vercel):
+
+**https://neo-eletric-points.vercel.app**
 
 ---
 
