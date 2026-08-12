@@ -8,6 +8,7 @@ import { fetchLines, fetchMeta, fetchPoints } from '@/lib/data';
 import type { LineInfo, Meta, PointInfo, TypeMeta } from '@/lib/types';
 import { PointPopup } from './PointPopup';
 import { Sidebar } from './Sidebar';
+import { RouteConnectors } from './RouteConnectors';
 
 const BRAZIL_CENTER: [number, number] = [-22.2, -41.8];
 const DEFAULT_ZOOM = 7;
@@ -340,6 +341,11 @@ export function MapApp() {
     });
   }, []);
 
+  const deselect = useCallback(() => {
+    setSelected(null);
+    setHighlightedId(null);
+  }, []);
+
   // Points matching the current type filter (stable between keystrokes)
   const visiblePoints = useMemo(() => {
     if (visibleTypes.size === 0) return [];
@@ -446,11 +452,47 @@ export function MapApp() {
 
           <SelectedPointMarker selected={selected} types={types} origin={origin} />
 
+          {!loading && !error && (
+            <MapDeselectHandler onBackgroundClick={deselect} />
+          )}
+
+          {!loading && !error && <RouteConnectors points={visiblePoints} search={search} />}
+
           {!loading && !error && <ZoomButtons />}
         </MapContainer>
       </div>
     </div>
   );
+}
+
+// ---------------------------------------------------------------------------
+// Deselect handler: clicks on empty map (not marker/popup/control) clear the
+// selected point so the big pin goes back to normal size.
+// ---------------------------------------------------------------------------
+function MapDeselectHandler({ onBackgroundClick }: { onBackgroundClick: () => void }) {
+  const map = useMap();
+  const cb = useRef(onBackgroundClick);
+  useEffect(() => {
+    cb.current = onBackgroundClick;
+  }, [onBackgroundClick]);
+
+  useEffect(() => {
+    const handler = (e: L.LeafletMouseEvent) => {
+      const target = e.originalEvent.target as HTMLElement | null;
+      if (!target?.closest) return;
+      const isMarker = target.closest('.leaflet-marker-icon');
+      const isCtrl = target.closest('.leaflet-control');
+      const isPopup = target.closest('.leaflet-popup');
+      if (isMarker || isCtrl || isPopup) return;
+      cb.current();
+    };
+    map.on('click', handler);
+    return () => {
+      map.off('click', handler);
+    };
+  }, [map]);
+
+  return null;
 }
 
 function ZoomButtons() {
