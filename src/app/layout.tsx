@@ -23,8 +23,6 @@ export const metadata: Metadata = {
   description:
     "Visualizador e consulta de pontos e ativos elétricos do estado do Rio de Janeiro a partir de bases KMZ.",
   icons: {
-    icon: "/favicon.ico",
-    shortcut: "/favicon.ico",
     apple: "/ícone.png",
   },
 };

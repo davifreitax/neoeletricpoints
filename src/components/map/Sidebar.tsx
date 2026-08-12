@@ -70,9 +70,9 @@ export function Sidebar(props: SidebarProps) {
         <div className="flex items-center gap-2.5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/ícone.png"
+            src="/novo-icone.ico"
             alt=""
-            className="h-7 w-7 shrink-0 rounded object-contain"
+            className="h-8 w-8 shrink-0 rounded-lg object-contain"
             aria-hidden
           />
           <div>
