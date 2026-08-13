@@ -439,6 +439,21 @@ export function MapApp() {
       )}
 
       <div className="relative min-h-0 flex-1 rounded-xl border border-border bg-surface-2 shadow-2xl">
+        <a
+          href="https://neo-eletric-points.vercel.app"
+          className="absolute right-2.5 top-2.5 z-[1200] flex items-center gap-1.5 rounded-lg border border-border bg-surface/90 px-2 py-1 shadow-lg backdrop-blur transition-colors hover:border-accent"
+          title="NEP — NEO ELETRIC POINTS"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/novo-icone.ico"
+            alt=""
+            className="h-5 w-5 shrink-0 rounded-md object-contain"
+          />
+          <span className="text-[11px] font-black uppercase tracking-wide text-foreground">
+            NEP
+          </span>
+        </a>
         {!sidebarOpen && (
           <button
             onClick={() => setSidebarOpen(true)}
