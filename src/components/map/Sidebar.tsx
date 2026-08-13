@@ -2,6 +2,17 @@
 
 import { useMemo } from 'react';
 import type { LineInfo, Meta, PointInfo, TypeMeta } from '@/lib/types';
+import { shapeForType } from '@/lib/shapes';
+
+function Swatch({ color, shape }: { color: string; shape: string }) {
+  return (
+    <span
+      className={`nep-swatch ${shape === 'circle' ? '' : `nep-swatch--${shape}`}`}
+      style={{ background: color, width: '0.75rem', height: '0.75rem' }}
+      aria-hidden
+    />
+  );
+}
 
 interface SidebarProps {
   meta: Meta | null;
@@ -23,6 +34,7 @@ interface SidebarProps {
   onSelect: (p: PointInfo) => void;
   onLocate: () => void;
   locating: boolean;
+  onClose: () => void;
 }
 
 function StatCard({ value, label }: { value: number; label: string }) {
@@ -66,25 +78,28 @@ export function Sidebar(props: SidebarProps) {
 
   return (
     <aside className="flex h-full w-full shrink-0 flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-xl lg:w-80">
-      <div className="flex items-center justify-between gap-2 border-b border-border bg-surface-2 px-4 py-3">
-        <div className="flex items-center gap-2.5">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/novo-icone.ico"
-            alt=""
-            className="h-8 w-8 shrink-0 rounded-lg object-contain"
-            aria-hidden
-          />
-          <div>
-            <h1 className="text-sm font-bold uppercase tracking-wide text-foreground">
-              NEP — Neo Eletric Points
-            </h1>
-            <p className="text-[11px] text-muted">Pontos elétricos · RJ</p>
-          </div>
-        </div>
-        <span className="rounded bg-accent px-2 py-1 text-[10px] font-bold text-white">
-          {meta ? `${meta.bases.length} bases` : '—'}
-        </span>
+      <div className="flex items-center justify-end gap-1.5 border-b border-border bg-surface-2 px-2 py-1.5">
+          <button
+            onClick={props.onClose}
+            className="flex h-7 w-7 items-center justify-center rounded-md text-muted-2 transition-colors hover:bg-accent/10 hover:text-foreground focus:outline-none focus:ring-1 focus:ring-accent"
+            aria-label="Ocultar barra lateral"
+            title="Ocultar barra lateral"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+          </button>
       </div>
 
       <div className="flex-1 overflow-y-auto p-3">
@@ -158,10 +173,7 @@ export function Sidebar(props: SidebarProps) {
                             }}
                             className="flex w-full items-center gap-2 border-b border-border/50 px-3 py-2 text-left text-sm text-foreground transition-colors last:border-0 hover:bg-accent/10"
                           >
-                            <span
-                              className="inline-block h-3 w-3 shrink-0 rounded-full"
-                              style={{ background: t.color }}
-                            />
+                            <Swatch color={t.color} shape={shapeForType(t.key)} />
                             <span className="min-w-0 flex-1">
                               <span className="block truncate text-xs font-bold text-foreground">
                                 {r.id || r.nome}
@@ -261,10 +273,7 @@ export function Sidebar(props: SidebarProps) {
                         onChange={() => toggleType(t.key)}
                         className="h-3.5 w-3.5 accent-accent"
                       />
-                      <span
-                        className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
-                        style={{ background: t.color }}
-                      />
+                      <Swatch color={t.color} shape={shapeForType(t.key)} />
                       <span className="flex-1 truncate">{t.label}</span>
                       <span className="shrink-0 text-[10px] text-muted-2">
                         {meta.countsByType[t.key]?.toLocaleString('pt-BR')}

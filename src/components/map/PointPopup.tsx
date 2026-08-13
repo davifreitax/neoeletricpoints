@@ -1,6 +1,7 @@
 'use client';
 
 import type { PointInfo, TypeMeta } from '@/lib/types';
+import { shapeForType } from '@/lib/shapes';
 
 function fmtCoord(v: number): string {
   return v.toFixed(5).replace('.', ',');
@@ -60,8 +61,10 @@ export function PointPopup({
     <div className="w-64 min-w-56 text-left">
       <div className="mb-2 flex items-center gap-2">
         <span
-          className="inline-block h-3 w-3 shrink-0 rounded-full"
-          style={{ background: type.color }}
+          className={`nep-swatch shrink-0 ${
+            shapeForType(type.key) === 'circle' ? '' : `nep-swatch--${shapeForType(type.key)}`
+          }`}
+          style={{ background: type.color, width: '0.75rem', height: '0.75rem' }}
         />
         <span className="truncate text-sm font-bold text-foreground">{type.label}</span>
       </div>

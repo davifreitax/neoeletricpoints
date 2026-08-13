@@ -9,17 +9,35 @@ import type { LineInfo, Meta, PointInfo, TypeMeta } from '@/lib/types';
 import { PointPopup } from './PointPopup';
 import { Sidebar } from './Sidebar';
 import { RouteConnectors } from './RouteConnectors';
+import { shapeForType } from '@/lib/shapes';
 
 const BRAZIL_CENTER: [number, number] = [-22.2, -41.8];
 const DEFAULT_ZOOM = 7;
 
-function makePinIcon(color: string, short: string, size = 26): L.DivIcon {
+function shapeDims(shape: string, size: number): { w: number; h: number } {
+  if (shape === 'pill') return { w: Math.round(size * 1.7), h: size };
+  if (shape === 'tower') return { w: Math.round(size * 0.85), h: Math.round(size * 1.25) };
+  return { w: size, h: size };
+}
+
+// Ícones acompanham o zoom: quanto maior o zoom aplicado, maior o pino.
+function pinSizeForZoom(zoom: number): number {
+  return Math.min(64, Math.round(20 + 0.6 * Math.pow(Math.max(zoom - 10, 0), 2)));
+}
+
+function makePinIcon(type: TypeMeta, size = 26): L.DivIcon {
+  const shape = shapeForType(type.key);
+  const dims = shapeDims(shape, size);
+  const cls = shape === 'circle' ? 'nep-pin' : `nep-pin nep-shape nep-shape--${shape}`;
+  const font = Math.round(Math.min(dims.w, dims.h) * 0.3);
+  const ringStyle =
+    shape === 'ring' ? `border:3px solid ${type.color};background:transparent;` : '';
   return L.divIcon({
     className: '',
-    html: `<div class="nep-pin" style="background:${color};width:${size}px;height:${size}px;font-size:${Math.round(size * 0.32)}px">${short}</div>`,
-    iconSize: [size, size],
-    iconAnchor: [size / 2, size / 2],
-    popupAnchor: [0, -size / 2],
+    html: `<div class="${cls}" style="background:${type.color};width:${dims.w}px;height:${dims.h}px;font-size:${font}px;${ringStyle}">${type.short}</div>`,
+    iconSize: [dims.w, dims.h],
+    iconAnchor: [dims.w / 2, dims.h / 2],
+    popupAnchor: [0, -dims.h / 2],
   });
 }
 
@@ -69,8 +87,8 @@ function Clusters({
 
   const index = useMemo(() => {
     const idx = new Supercluster({
-      radius: 60,
-      maxZoom: 16,
+      radius: 45,
+      maxZoom: 12, // agrupa só na visão estadual; em cidades/regiões exibe todos os pontos
       minZoom: 1,
       extent: 256,
     });
@@ -116,6 +134,8 @@ function Clusters({
 
   if (!view) return null;
 
+  const pinSize = pinSizeForZoom(view.zoom);
+
   return (
     <>
       {clusters.map((cluster) => {
@@ -153,7 +173,7 @@ function Clusters({
           <Marker
             key={`p-${point.id}-${idx}`}
             position={[point.lat, point.lon]}
-            icon={makePinIcon(type.color, type.short, isHighlighted ? 34 : 26)}
+            icon={makePinIcon(type, isHighlighted ? pinSize + 8 : pinSize)}
             eventHandlers={{ click: () => onSelect(point) }}
           >
             <Popup>
@@ -182,12 +202,21 @@ function SelectedPointMarker({
   const map = useMap();
   const markerRef = useRef<L.Marker | null>(null);
   const prevId = useRef<string | null>(null);
+  const [zoom, setZoom] = useState(map.getZoom());
+
+  useEffect(() => {
+    const upd = () => setZoom(map.getZoom());
+    map.on('zoomend', upd);
+    return () => {
+      map.off('zoomend', upd);
+    };
+  }, [map]);
 
   useEffect(() => {
     if (!selected) return;
     if (prevId.current === selected.id) return;
     prevId.current = selected.id;
-    map.flyTo([selected.lat, selected.lon], Math.max(map.getZoom(), 16), {
+    map.flyTo([selected.lat, selected.lon], Math.max(map.getZoom(), 12), {
       animate: true,
       duration: 1,
     });
@@ -203,7 +232,7 @@ function SelectedPointMarker({
     <Marker
       ref={markerRef}
       position={[selected.lat, selected.lon]}
-      icon={makePinIcon(type.color, type.short, 38)}
+      icon={makePinIcon(type, pinSizeForZoom(zoom) + 12)}
       zIndexOffset={1000}
     >
       <Popup>
@@ -259,6 +288,7 @@ export function MapApp() {
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<PointInfo | null>(null);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
 
   const [linesByBase, setLinesByBase] = useState<Record<string, LineInfo[]>>({});
   const [linesLoading, setLinesLoading] = useState<Record<string, boolean>>({});
@@ -383,29 +413,57 @@ export function MapApp() {
 
   return (
     <div className="flex h-full w-full flex-col overflow-hidden lg:flex-row p-3 gap-3">
-      <Sidebar
-        meta={meta}
-        loading={loading}
-        error={error}
-        visibleTypes={visibleTypes}
-        setVisibleTypes={setVisibleTypes}
-        search={search}
-        setSearch={setSearch}
-        searchResults={searchResults}
-        filteredCount={filteredCount}
-        totalCount={points.length}
-        linesByBase={linesByBase}
-        linesLoading={linesLoading}
-        toggleLines={toggleLines}
-        showAllLines={showAllLines}
-        setShowAllLines={setShowAllLines}
-        selected={selected}
-        onSelect={selectPoint}
-        onLocate={locate}
-        locating={locating}
-      />
+      {sidebarOpen && (
+        <Sidebar
+          meta={meta}
+          loading={loading}
+          error={error}
+          visibleTypes={visibleTypes}
+          setVisibleTypes={setVisibleTypes}
+          search={search}
+          setSearch={setSearch}
+          searchResults={searchResults}
+          filteredCount={filteredCount}
+          totalCount={points.length}
+          linesByBase={linesByBase}
+          linesLoading={linesLoading}
+          toggleLines={toggleLines}
+          showAllLines={showAllLines}
+          setShowAllLines={setShowAllLines}
+          selected={selected}
+          onSelect={selectPoint}
+          onLocate={locate}
+          locating={locating}
+          onClose={() => setSidebarOpen(false)}
+        />
+      )}
 
       <div className="relative min-h-0 flex-1 rounded-xl border border-border bg-surface-2 shadow-2xl">
+        {!sidebarOpen && (
+          <button
+            onClick={() => setSidebarOpen(true)}
+            className="absolute left-3 top-3 z-[1100] flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-surface text-foreground shadow-lg transition-all duration-200 hover:bg-accent hover:text-white focus:outline-none focus:ring-2 focus:ring-accent"
+            aria-label="Mostrar barra lateral"
+            title="Mostrar barra lateral"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <line x1="4" y1="6" x2="20" y2="6" />
+              <line x1="4" y1="12" x2="20" y2="12" />
+              <line x1="4" y1="18" x2="20" y2="18" />
+            </svg>
+          </button>
+        )}
         <MapContainer
           center={BRAZIL_CENTER}
           zoom={DEFAULT_ZOOM}
@@ -459,6 +517,8 @@ export function MapApp() {
           {!loading && !error && <RouteConnectors points={visiblePoints} search={search} />}
 
           {!loading && !error && <ZoomButtons />}
+
+          <MapResize on={sidebarOpen} />
         </MapContainer>
       </div>
     </div>
@@ -492,6 +552,18 @@ function MapDeselectHandler({ onBackgroundClick }: { onBackgroundClick: () => vo
     };
   }, [map]);
 
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// Recalcula o tamanho do mapa quando a barra lateral é ocultada/mostrada.
+// ---------------------------------------------------------------------------
+function MapResize({ on }: { on: boolean }) {
+  const map = useMap();
+  useEffect(() => {
+    const t = setTimeout(() => map.invalidateSize(), 60);
+    return () => clearTimeout(t);
+  }, [map, on]);
   return null;
 }
 

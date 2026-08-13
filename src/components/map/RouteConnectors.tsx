@@ -6,9 +6,9 @@ import L from 'leaflet';
 import type { PointInfo } from '@/lib/types';
 
 const EARTH_R = 6371000;
-const CONNECT_ZOOM = 16; // somente quando pontos são exibidos individualmente (não clusters)
+const CONNECT_ZOOM = 12; // a partir da visão de cidade/região, pontos ficam individuais
 const MAX_NEIGHBOR_DIST_M = 1200; // liga pontos até ~1,2 km na mesma rota
-const MAX_POINTS_IN_VIEW = 1500; // segurança: evita poluição em áreas muito densas
+const MAX_POINTS_IN_VIEW = 5000; // segurança: evita poluição em áreas muito densas
 const GRID_STEP = 0.015; // ~1,6 km de latitude (grade para busca localizada)
 
 function distMeters(a: PointInfo, b: PointInfo): number {
@@ -123,20 +123,20 @@ export function RouteConnectors({
                 [pi.lat, pi.lon],
                 [best.lat, best.lon],
               ];
-              // contorno escuro + centro vermelho vivo
+              // traço fino e profissional: contorno discreto + linha principal
               L.polyline(latlngs, {
                 color: '#111115',
-                weight: 8,
-                opacity: 0.7,
-                smoothFactor: 1,
+                weight: 3,
+                opacity: 0.45,
+                smoothFactor: 1.5,
                 interactive: false,
                 bubblingMouseEvents: false,
               }).addTo(group);
               L.polyline(latlngs, {
                 color,
-                weight: 4,
-                opacity: 0.95,
-                smoothFactor: 1,
+                weight: 1.5,
+                opacity: 0.85,
+                smoothFactor: 1.5,
                 interactive: false,
                 bubblingMouseEvents: false,
               }).addTo(group);
