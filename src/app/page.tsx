@@ -2,26 +2,25 @@ import { MapAppClient } from "@/components/map/MapAppClient";
 
 export default function Home() {
   return (
-    <div className="flex h-full w-full flex-col overflow-hidden">
-      <header className="flex shrink-0 items-center gap-3 border-b border-border bg-surface px-4 py-2.5 shadow-lg">
+    <div className="relative h-full w-full overflow-hidden">
+      <main className="h-full w-full overflow-hidden">
+        <MapAppClient />
+      </main>
+      <a
+        href="https://neo-eletric-points.vercel.app"
+        className="pointer-events-auto absolute right-3 top-3 z-[1200] flex items-center gap-2 rounded-lg border border-border bg-surface/90 px-2 py-1 shadow-lg backdrop-blur transition-colors hover:border-accent"
+        title="NEP — NEO ELETRIC POINTS"
+      >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/novo-icone.ico"
-          alt="NEP — NEO ELETRIC POINTS"
-          className="h-11 w-11 shrink-0 rounded-xl border border-border bg-surface-2 object-contain p-1 shadow-md"
+          alt=""
+          className="h-6 w-6 shrink-0 rounded-md object-contain"
         />
-        <div className="min-w-0">
-          <h1 className="truncate text-base font-black uppercase tracking-wide text-foreground">
-            NEP — Neo Eletric Points
-          </h1>
-          <p className="truncate text-[11px] text-muted">
-            Visualizador e consulta de pontos e ativos elétricos do Rio de Janeiro
-          </p>
-        </div>
-      </header>
-      <main className="relative h-full w-full flex-1 overflow-hidden">
-        <MapAppClient />
-      </main>
+        <span className="text-[11px] font-black uppercase tracking-wide text-foreground">
+          NEP
+        </span>
+      </a>
     </div>
   );
 }
