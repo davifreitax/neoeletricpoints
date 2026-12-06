@@ -1,261 +1,184 @@
-# NEP — NEO ELETRIC POINTS
+<p align="center">
+  <img src="public/brand/iem-logo.svg" alt="IEM — Indica Electric Map" width="420">
+</p>
 
-Visualizador web para consulta de **pontos e ativos elétricos** do estado do Rio de Janeiro,
-originados de **bases KMZ** e exibidos em um mapa interativo com clustering, filtros por tipo,
-busca global, linhas de rede e geração de rotas.
+# IEM — Indica Electric Map
 
-> **Stack:** [Next.js 16](https://nextjs.org) + [React 19](https://react.dev) +
-> [Leaflet](https://leafletjs.com) + [Supercluster](https://github.com/mapbox/supercluster) +
-> [Tailwind CSS 4](https://tailwindcss.com) + [TypeScript](https://www.typescriptlang.org).
-> Camada de mapa: tiles do OpenStreetMap. Dados: JSON estáticos servidos em `public/data`.
+Mapa dos **ativos da rede elétrica** do Rio de Janeiro, montado a partir das bases KMZ da
+INDICA Assessoria e Serviços. Encontre chaves, religadores, transformadores e torres, filtre por
+tipo, base, cidade ou alimentador, e gere a rota até o local pelo Google Maps.
 
----
+**Acesse:** https://davifreitax.github.io/indica-electric-maps/
 
-## 🚀 Demo
+![Ativos no mapa com símbolo por tipo](docs/prints/04-simbolos-no-mapa.png)
 
-Aplicação online com deploy contínuo na Vercel (push em `main`):
-
-**https://neo-eletric-points.vercel.app**
-
----
-
-## 📦 Conceito
-
-O NEP recebe **bases KMZ** (KML compactado) fornecidas em formato proprietário, converte cada
-base em JSON otimizado e publica um mapa interativo dos ativos elétricos. O objetivo é dar
-visibilidade rápida a chaves, religadores, CTLs, torres de transmissão, saídas de alimentadores
-e pontos elétricos comuns, com busca por código/nome/cidade/alimentador e navegação até cada ativo.
-
-Os dados são agregados em **camadas** de vizualização:
-
-- **Visão estadual (zoom < 12):** pontos agrupados em clusters (Supercluster), evitando
-  poluição visual e mantendo a performance mesmo com ~96 mil pontos.
-- **Visão de cidade/região (zoom ≥ 12):** cada ponto é renderizado individualmente, com ícone
-  próprio por tipo e tamanho que cresce conforme o zoom. Linhas de conexão (mesmo alimentador)
-  aparecem automaticamente nesse nível de detalhe.
-
----
-
-## 🗺️ Bases importadas
-
-O dataset atual contém **5 bases** do estado do RJ (gerado em `2026-08-10`):
-
-| Base | UOT | Arquivo KMZ | Pontos | Linhas |
-|---|---|---|---|---|
-| Campos dos Goytacazes | CAMPOS | `BASE CAMPOS.kmz` | 26.385 | 67.992 |
-| Cantagalo | CANTAGALO | `BASE CANTAGALO.kmz` | 16.239 | 24.061 |
-| Itaperuna | ITAPERUNA | `BASE ITAPERUNA.kmz` | 14.555 | 26.432 |
-| Macaé | MACAE | `BASE MACAÉ.kmz` | 21.321 | 50.933 |
-| Santo Antônio de Pádua | PADUA | `BASE PÁDUA.kmz` | 17.805 | 27.195 |
-
-**Total: 96.305 pontos · 196.613 linhas.**
-
-### Tipos de ativo (16)
-
-| Tipo | Key | Cor |
+| Cartão do ativo e rota | Assistente IEM | No celular |
 |---|---|---|
-| Centro de Distribuição | `cd` | 🟠 `#f59e0b` |
-| Chave Fusível | `chave_fusivel` | 🟠 `#f97316` |
-| Chave Fusível Lâmina | `chave_fusivel_lamina` | 🟠 `#fb923c` |
-| Chave Fusível Religadora | `chave_fusivel_religadora` | 🟠 `#fdba74` |
-| Chave Faca | `chave_faca` | 🔴 `#ef4444` |
-| Chave NA | `chave_na` | 🔴 `#dc2626` |
-| Chave de Operação em Carga | `chave_op_carga` | 🔵 `#0ea5e9` |
-| Chave Telecomandada (CTL) | `ctl` | 🟣 `#8b5cf6` |
-| Religador | `religador` | 🟢 `#22c55e` |
-| Regulador de Tensão | `regulador` | 🟢 `#14b8a6` |
-| Seccionalizador | `seccionalizador` | 🟡 `#a16207` |
-| Fusesaver | `fusesaver` | 🌸 `#ec4899` |
-| TripSaver | `tripsaver` | 🌸 `#f472b6` |
-| Saída do Alimentador | `saida_alimentador` | ⚪ `#06b6d4` |
-| Torre de Linha de Transmissão | `torre_at` | ⚫ `#6b7280` |
-| Ponto Elétrico | `ponto` | ⚪ `#64748b` |
+| ![Cartão do ativo](docs/prints/03-cartao-do-ativo.png) | ![Assistente](docs/prints/05-assistente.png) | ![Celular](docs/prints/07-celular-cartao.png) |
 
-Cada tipo tem **forma geométrica única** no mapa (quadrado, triângulo, losango, hexágono,
-estrela, raio, pílula, anel, escudo, cruz, seta, torre, explosão…), definida em
-`src/lib/shapes.ts` (`TYPE_SHAPES`) e desenhada via CSS em `globals.css` (classes `nep-shape--*`).
+Documentação: [especificações](docs/ESPECIFICACOES.md) · [relatório técnico](docs/RELATORIO-TECNICO.md) ·
+[deploy no cPanel](DEPLOY-CPANEL.md) · [todos os prints](docs/prints/)
+
+> **Stack:** Next.js 16 (exportação estática) · React 19 · Leaflet · MapLibre GL · Supercluster ·
+> Tailwind CSS 4 · TypeScript · PHP (somente para o assistente com IA, opcional).
 
 ---
 
-## ✨ Funcionalidades
+## Funcionalidades
 
-- **Mapa interativo (Leaflet)** com tiles do OpenStreetMap, controles de zoom +/− personalizados
-  e tema escuro.
-- **Clustering progressivo (Supercluster):** clusters apenas na visão estadual (`maxZoom: 12`).
-  Em cidades/regiões todos os pontos são exibidos individualmente; clicar num cluster voa até ele.
-- **Pinos por tipo com forma e cor únicas** e tamanho dinâmico conforme o zoom
-  (`pinSizeForZoom`: de 20px no zoom 10 até 64px no zoom 19).
-- **Busca global** por código, nome, cidade, base ou alimentador, cruzando **todos** os tipos
-  (mesmo os ocultos). Resultados clicáveis voam até o ponto e abrem o popup.
-- **Filtros de tipo** (checkbox com "Todos / Nenhum") com contagem de pontos por tipo e legenda.
-- **Estatísticas:** total de pontos, linhas, contagens por cidade e região.
-- **Linhas de rede por base:** carregamento lazy (`lines.<slug>.json`) sob demanda, com opção
-  "Exibir linhas carregadas". Linhas coloridas por base.
-- **Linhas de conexão automáticas (`RouteConnectors`):** no zoom ≥ 12, conecta cada ponto ao
-  vizinho mais próximo da **mesma rota (alimentador)**, usando grade espacial (O(n)); linhas finas
-  vermelhas com contorno discreto. Desativado em áreas com mais de 5.000 pontos visíveis.
-- **Popup do ponto:** dados completos (código, nome, cidade, região, base, alimentador, modelo,
-  estado, tensão, potência e atributos extras) + ações **Google Maps**, **Gerar rota** (direção
-  até o ponto) e **Copiar coordenadas**.
-- **Geolocalização:** botão "Usar minha localização" define a origem das rotas; pinos de origem
-  são exibidos no mapa.
-- **Barra lateral recolhível:** botão `‹` recolhe e o botão `≡` (canto superior esquerdo do mapa)
-  reabre; o mapa se ajusta automaticamente (`invalidateSize`).
-- **Deseleção ao clicar no fundo** do mapa (o pino grande volta ao tamanho normal).
-- **Header e favicon próprios** (`novo-icone.ico`) com a marca NEP.
+- **Mapa ampliável** com zoom, tela cheia e escala. Há quatro mapas de fundo, todos gratuitos e
+  sem chave:
+  - **Detalhado** (padrão): mapa vetorial do [OpenFreeMap](https://openfreemap.org) com nomes de
+    ruas, bairros, comércios, edificações e sentido das vias, em português;
+  - **Satélite com ruas**: imagem de satélite com nomes de ruas e bairros por cima;
+  - **Claro**: fundo neutro que destaca os ativos;
+  - **Satélite**: só a imagem.
+
+  O mapa escolhido fica salvo no navegador. Se o OpenFreeMap não responder, o IEM troca sozinho
+  para o OpenStreetMap simples.
+- **Símbolo técnico por equipamento:** cada um dos 16 tipos de ativo tem cor própria, forma
+  externa que indica a família e um símbolo no estilo de diagrama unifilar.
+
+  | Forma | Família | Tipos |
+  |---|---|---|
+  | Hexágono | Transformação | Centro de Distribuição |
+  | Círculo | Chaves e manobra | Fusível, Fusível Lâmina, Fusível Religadora, Faca, NA, Operação em Carga, CTL |
+  | Quadrado | Proteção e regulação | Religador, Regulador, Seccionalizador, Fusesaver, TripSaver |
+  | Losango | Rede e estruturas | Saída do Alimentador, Torre de LT, Ponto Elétrico |
+
+- **Desempenho:** na visão estadual os ativos são agrupados. A partir do zoom 12, cada ativo é
+  desenhado em uma camada *canvas*, o que mantém o mapa fluido mesmo com milhares de pontos na tela.
+- **Barra lateral de busca e filtros:** busca por código, alimentador, cidade ou base, navegável
+  pelo teclado (atalho `/`). Filtros por tipo e família, base operacional, cidade e alimentador,
+  com contagens que se atualizam a cada filtro.
+- **Coordenadas:** digite `-21.54, -42.18` na busca (ou no assistente) para ir direto ao local.
+- **Cartão do ativo:** dados principais (alimentador, clientes, potência, dispositivo de proteção
+  clicável), **Mais detalhes** com todos os atributos e coordenadas para copiar.
+- **Gerar rota:** abre o Google Maps com a rota do GPS do aparelho até o ativo. Com a localização
+  ativada, o cartão também mostra a distância até o ativo.
+- **Assistente IEM (chatbot):** responde em português usando os dados do mapa. Exemplos:
+  - `MC22914`: abre o ativo e resume os dados
+  - `religador mais próximo de mim`
+  - `quantos transformadores há em Pádua?`
+  - `resumo do alimentador VAS02`
+  - `o que é uma chave NA?`
+
+  O assistente funciona **sem custo e sem chave**. Se uma chave de IA (Claude, ChatGPT ou Gemini)
+  for configurada no servidor, as respostas passam a ser redigidas pela IA, sempre a partir dos
+  fatos calculados no mapa.
+- **Responsivo:** no celular a busca vira gaveta lateral e o cartão do ativo vira painel inferior.
+  Também pode ser instalado como app (PWA).
 
 ---
 
-## 🏗️ Arquitetura
+## Rodar localmente
+
+Requisitos: Node.js 20+.
+
+```bash
+npm install
+npm run dev          # http://localhost:3000
+```
+
+```bash
+npm run build        # gera a pasta out/ (site estático)
+npm run lint
+npm run test:assistant     # testa o motor do assistente com os dados reais
+```
+
+---
+
+## GitHub Pages
+
+```bash
+NEXT_PUBLIC_BASE_PATH=/indica-electric-maps npm run build
+```
+
+O conteúdo de `out/` vai para a branch `gh-pages`, com um arquivo `.nojekyll` na raiz. No GitHub
+Pages o assistente responde só com os dados do mapa, porque o Pages não roda PHP.
+
+## Deploy no cPanel (HostGator)
+
+Guia completo em **[DEPLOY-CPANEL.md](DEPLOY-CPANEL.md)**. Resumo:
+
+```bash
+npm run build
+npm run package:cpanel     # cria dist/iem-cpanel.zip
+```
+
+1. No cPanel, abra o **Gerenciador de Arquivos** e entre em `public_html` (ou na pasta do subdomínio).
+2. Envie o `iem-cpanel.zip` e use **Extrair**.
+3. Ative o SSL gratuito (**SSL/TLS Status → Run AutoSSL**). O GPS do navegador só funciona com HTTPS.
+4. (Opcional) Para ligar a IA: copie `api/config.example.php` para `api/config.php` e cole a chave.
+
+> O IEM deve ficar na **raiz** de um domínio ou subdomínio (ex.: `mapa.seudominio.com.br`).
+
+---
+
+## Arquitetura
 
 ```
 src/
-  app/
-    layout.tsx            # shell + metadados + fonts (Inter)
-    page.tsx              # página com header (ícone NEP + título)
-    globals.css           # Tailwind v4 + tokens + shapes CSS + overrides Leaflet
-  components/map/
-    MapApp.tsx            # estado global + Leaflet (clusters, seleção, zoom, linhas, rotas)
-    MapAppClient.tsx      # wrapper client com `ssr:false` (dynamic import + loading)
-    Sidebar.tsx           # painel lateral (busca, stats, bases, tipos, cidades, geolocalização)
-    PointPopup.tsx        # popup do ponto (dados + Google Maps / rota / copiar coords)
-    RouteConnectors.tsx   # linhas de conexão entre pontos do mesmo alimentador (zoom ≥ 12)
+  app/                    layout, página e estilos (tokens azul/branco, IBM Plex Sans)
+  components/
+    map/
+      MapApp.tsx          estado global, filtros, cabeçalho e composição do mapa
+      PointsCanvas.tsx    camada canvas dos ativos (desenho, clique e rótulo ao passar o mouse)
+      MapLayers.tsx       agrupamentos, rede, minha localização, voo/zoom
+      MapControls.tsx     zoom, localização, tela cheia, tipo de mapa
+      BasemapLayer.tsx    mapa de fundo (vetorial via MapLibre ou raster)
+      Sidebar.tsx         busca e filtros
+      AssetCard.tsx       cartão do ativo (rota, Google Maps, copiar coordenadas)
+      RouteConnectors.tsx ligação entre ativos do mesmo alimentador (zoom ≥ 12)
+    assistant/
+      Assistant.tsx       interface do chatbot
   lib/
-    data.ts               # fetchers (fetchMeta/fetchPoints/fetchLines) + decodificadores
-    types.ts              # interfaces de domínio (PointInfo, LineInfo, Meta, TypeMeta…)
-    shapes.ts             # TYPE_SHAPES — forma geométrica por tipo de ativo
-
-scripts/
-  convert.mjs             # conversor KMZ → JSON (adm-zip + parser KML)
+    assets.ts             identidade de cada tipo: cor, família e símbolo SVG
+    assistant.ts          motor do assistente (intenções, contagens, proximidade)
+    attrs.ts              nomes amigáveis dos campos do KMZ
+    basemaps.ts           mapas de fundo, tradução dos rótulos e estilo satélite com ruas
+    search.ts · geo.ts · text.ts · data.ts · types.ts
 
 public/
-  novo-icone.ico          # favicon + ícone do header
-  data/
-    meta.json             # metadados + estatísticas (bases, tipos, contagens)
-    points.all.json       # índice compacto de todos os pontos (~24 MB)
-    lines.<slug>.json     # linhas por base, formato slim (3–9 MB cada)
+  brand/                  logo, ícones e favicon
+  data/                   meta.json, points.all.json, lines.<base>.json
+  api/chat.php            ponte com o provedor de IA (opcional)
+  .htaccess               HTTPS, compressão e cache no Apache
+
+docs/
+  ESPECIFICACOES.md       requisitos, identidade visual e simbologia
+  RELATORIO-TECNICO.md    arquitetura, decisões, testes e limitações
+  prints/                 telas da aplicação
+
+scripts/
+  convert.mjs             conversor KMZ → JSON
+  package-cpanel.mjs      gera o zip de deploy
 ```
 
-### Pipeline de dados
+### Bases importadas
 
-```
-BASE *.kmz  ──▶  scripts/convert.mjs  ──▶  public/data/*.json
-  (KML)          (parse KML, normaliza cidades,
-                 filtra coords 0,0, valida bounding-box do RJ,
-                 classifica por tipo, agrupa por cidade/região)
-```
+| Base | Arquivo | Ativos | Trechos de rede |
+|---|---|---|---|
+| Campos dos Goytacazes | `BASE CAMPOS.kmz` | 26.385 | 67.992 |
+| Cantagalo | `BASE CANTAGALO.kmz` | 16.239 | 24.061 |
+| Itaperuna | `BASE ITAPERUNA.kmz` | 14.555 | 26.432 |
+| Macaé | `BASE MACAÉ.kmz` | 21.321 | 50.933 |
+| Santo Antônio de Pádua | `BASE PÁDUA.kmz` | 17.805 | 27.195 |
 
-Formato compacto de pontos (`points.all.json`):
-
-```jsonc
-{
-  "v": 1,
-  "schema": ["id","nome","tipo","cidade","regiao","base","alimentador",
-             "modelo","estado_op","tensao","potencia"],
-  "features": [
-    { "c": [lon, lat], "p": [id, nome, tipo, ...], "a": { attrs? } }
-  ]
-}
-```
-
-> Coordenadas são armazenadas como `[lon, lat]` nos arquivos e convertidas para `[lat, lon]`
-> (formato do Leaflet) no cliente (`decodePoint`/`decodeLine` em `src/lib/data.ts`).
+**Total: 96.305 ativos e 196.613 trechos de rede.**
 
 ---
 
-## ▶️ Rodar localmente
+## Como importar novas bases
 
-Requisitos: [Node.js 20+](https://nodejs.org) e npm.
-
-```bash
-git clone <repo>
-cd <repo>
-npm install
-npm run dev
-# http://localhost:3000
-```
-
-### Build de produção
-
-```bash
-npm run build   # compila + type-check (Next 16 + Turbopack)
-npm run lint    # ESLint
-npm start       # servidor de produção local
-```
-
-### Deploy
-
-Push em `main` → **auto-deploy na Vercel** (conectada ao repo). Sem passos manuais.
-URL de produção: `https://neo-eletric-points.vercel.app`.
-
----
-
-## 📥 Como importar novas bases (guia de atualização)
-
-Novas bases KMZ entram no projeto sem tocar no código do frontend — apenas no conversor.
-
-### 1. Adicionar o arquivo KMZ na raiz do projeto
-
-Coloque o arquivo ao lado dos demais, ex. `BASE NOVA.kmz` na raiz do repo
-(o conversor usa `process.cwd()` como diretório de busca).
-
-### 2. Registrar a base no `scripts/convert.mjs`
-
-Na constante `BASES`, adicione uma entrada seguindo o padrão:
-
-```js
-{ file: 'BASE NOVA.kmz', slug: 'nova', name: 'Nome da Cidade', uot: 'NOVA' },
-```
-
-- `file` — nome exato do arquivo KMZ.
-- `slug` — identificador usado nos arquivos de saída (`lines.<slug>.json`). Sem acentos/espaços.
-- `name` — nome de exibição da base (fallback de cidade quando o KML não informa município).
-- `uot` — sigla da UOT (unidade operacional), usada como valor do campo `base` nos pontos.
-
-### 3. (Opcional) Mapear municípios para regiões
-
-Se os municípios da nova base não estiverem em `REGIAO_MAP`, adicione o mapeamento
-`'CIDADE': 'Região'` para agrupamentos corretos por região:
-
-```js
-const REGIAO_MAP = {
-  // ...
-  'NOVA CIDADE': 'Noroeste Fluminense',
-};
-```
-
-Municípios com nomes divergentes entre bases podem ser normalizados em `MUNI_NORMALIZE`.
-
-### 4. (Opcional) Ajustar classificação de tipos
-
-A classificação ocorre em `classify()` com esta prioridade:
-1. Subpasta (folders) do KML — `DESC_TO_KEY`;
-2. Campo `Descrição`/`Equipamento` do KML — `DESC_TO_KEY`;
-3. Campo `Modelo` (formato CAMPOS) — `MODELO_TO_KEY` (fusíveis numéricos viram `chave_fusivel`);
-4. Detecção de torre de LT (campo `Nome_LINHA`);
-5. Fallback: `ponto`.
-
-Novos padrões de descrição/modelo devem ser adicionados aos mapas correspondentes.
-
-### 5. Rodar o conversor
-
-```bash
-node scripts/convert.mjs   # roda da raiz; lê *.kmz e escreve public/data/*
-```
-
-O script:
-- extrai e parseia o KML de cada KMZ (via `adm-zip`);
-- descarta pontos com coordenadas `0,0` ou fora do bounding box do RJ;
-- gera/atualiza `meta.json`, `points.all.json` e `lines.<slug>.json` por base;
-- imprime no terminal as contagens por tipo, cidade e região (confira os números).
-
-### 6. Validar e publicar
-
-1. `npm run build` e `npm run lint` para garantir que tudo compila.
-2. Rode `npm run dev` e verifique em `http://localhost:3000`: busca, filtros, clustering,
-   linhas de conexão e stats refletindo os novos dados.
-3. `git add` + `git commit` + `git push origin main` → a Vercel publica automaticamente.
-4. Confira em `https://neo-eletric-points.vercel.app`.
-
-> **Importante:** os arquivos `public/data/*` são gerados e versionados no repo (não são
-> baixados em runtime). Qualquer nova base precisa ser convertida e commitada.
+1. Coloque o `BASE NOVA.kmz` na raiz do projeto.
+2. Registre a base em `BASES` no `scripts/convert.mjs`:
+   ```js
+   { file: 'BASE NOVA.kmz', slug: 'nova', name: 'Nome da Cidade', uot: 'NOVA' },
+   ```
+3. Se houver municípios novos, mapeie-os em `REGIAO_MAP` (e normalize nomes em `MUNI_NORMALIZE`).
+4. Novas descrições de equipamento entram em `DESC_TO_KEY` / `MODELO_TO_KEY`.
+5. Rode `npm run convert`, confira as contagens impressas e depois `npm run build`.
+6. Se a base tiver um nome curto novo, acrescente-o em `BASE_NAMES` (`src/lib/attrs.ts`) e uma cor
+   em `BASE_COLORS` (`src/components/map/Sidebar.tsx`).
+7. Gere o pacote (`npm run package:cpanel`) e envie ao servidor.
