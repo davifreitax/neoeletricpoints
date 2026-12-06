@@ -65,6 +65,10 @@ export interface PointInfo {
   attrs: Record<string, string>;
   lat: number;
   lon: number;
+  /** Posição no array global (identificador único no cliente). */
+  idx: number;
+  /** Texto normalizado (sem acentos, minúsculo) usado na busca. */
+  key: string;
 }
 
 export interface CompactLine {

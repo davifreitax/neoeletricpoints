@@ -22,26 +22,9 @@ function distMeters(a: PointInfo, b: PointInfo): number {
   return 2 * EARTH_R * Math.asin(Math.sqrt(h));
 }
 
-function matchesSearch(p: PointInfo, q: string): boolean {
-  if (!q) return true;
-  return (
-    p.id.toLowerCase().includes(q) ||
-    p.nome.toLowerCase().includes(q) ||
-    p.cidade.toLowerCase().includes(q) ||
-    p.base.toLowerCase().includes(q) ||
-    p.alimentador.toLowerCase().includes(q)
-  );
-}
-
 // Conecta, para cada ponto visível, o seu vizinho mais próximo da MESMA rota
-// (alimentador). Linhas finas e translúcidas — só aparecem no zoom detalhado.
-export function RouteConnectors({
-  points,
-  search,
-}: {
-  points: PointInfo[];
-  search: string;
-}) {
+// (alimentador). Linhas finas — só aparecem no zoom detalhado.
+export function RouteConnectors({ points }: { points: PointInfo[] }) {
   const map = useMap();
   const layerRef = useRef<L.LayerGroup | null>(null);
 
@@ -57,15 +40,15 @@ export function RouteConnectors({
         raf = undefined;
         if (cancelled) return;
 
-        layerRef.current?.clearLayers();
+        layerRef.current?.remove();
+        layerRef.current = null;
 
         const zoom = map.getZoom();
         // Não desenha na visão ampla (clusters) — só no detalhe individual.
         if (zoom < CONNECT_ZOOM) return;
 
         const b = map.getBounds();
-        const q = search.trim().toLowerCase();
-        const visible = points.filter((p) => b.contains([p.lat, p.lon]) && matchesSearch(p, q));
+        const visible = points.filter((p) => b.contains([p.lat, p.lon]));
         if (visible.length > MAX_POINTS_IN_VIEW) return;
 
         // Grade espacial para busca de vizinhos localizados (O(n) em vez de O(n²)).
@@ -88,9 +71,10 @@ export function RouteConnectors({
           else groups.set(key, [p]);
         });
 
+        const renderer = L.canvas({ padding: 0.2 });
         const group = L.layerGroup();
         const drawn = new Set<string>();
-        const color = '#ff2d2d'; // vermelho vivo — máxima visibilidade
+        const color = '#1f6feb'; // azul de sinal do IEM
 
         for (const [, arr] of groups) {
           if (arr.length < 2) continue;
@@ -125,17 +109,19 @@ export function RouteConnectors({
               ];
               // traço fino e profissional: contorno discreto + linha principal
               L.polyline(latlngs, {
-                color: '#111115',
-                weight: 3,
-                opacity: 0.45,
+                color: '#ffffff',
+                weight: 4,
+                opacity: 0.85,
+                renderer,
                 smoothFactor: 1.5,
                 interactive: false,
                 bubblingMouseEvents: false,
               }).addTo(group);
               L.polyline(latlngs, {
                 color,
-                weight: 1.5,
-                opacity: 0.85,
+                weight: 1.8,
+                opacity: 0.8,
+                renderer,
                 smoothFactor: 1.5,
                 interactive: false,
                 bubblingMouseEvents: false,
@@ -156,7 +142,7 @@ export function RouteConnectors({
       map.off('moveend zoomend', redraw);
       layerRef.current?.remove();
     };
-  }, [map, points, search]);
+  }, [map, points]);
 
   return null;
 }
