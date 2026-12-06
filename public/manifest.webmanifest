@@ -1,0 +1,15 @@
+{
+  "name": "IEM — Indica Electric Map",
+  "short_name": "IEM",
+  "description": "Mapa dos ativos da rede elétrica com busca, filtros e rotas.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0b3d91",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "/brand/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/brand/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/brand/iem-icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

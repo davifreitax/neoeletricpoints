@@ -2,46 +2,43 @@
 @import "leaflet/dist/leaflet.css";
 
 /* ==========================================================================
-   Design tokens (Tailwind v4 via @theme). All colors are CSS vars so they can
-   be referenced in plain CSS (Leaflet overrides) and as Tailwind classes.
+   IEM — Indica Electric Map
+   Identidade: branco + azul Indica. O âmbar aparece só como "luz" (logo,
+   destaque do ativo selecionado), nunca como cor de interface.
    ========================================================================== */
 :root {
-  --background: #0a0a0e;
-  --surface: #111118;
-  --surface-2: #16161f;
-  --border: #1f2027;
-  --border-muted: #262730;
-  --foreground: #e5e7eb;
-  --muted: #94a3b8;
-  --muted-2: #64758b;
-  --accent: #3b82f6;
-  --accent-hover: #2563eb;
-  --radius: 0.75rem;
-  --radius-lg: 1rem;
+  --paper: #ffffff;
+  --canvas: #f3f6fa;
+  --line: #dce3ee;
+  --line-soft: #e9eef5;
+  --ink: #0f1e36;
+  --ink-2: #33445e;
+  --muted: #5b6b82;
+  --brand: #0b3d91;
+  --brand-700: #082e6f;
+  --signal: #1f6feb;
+  --signal-soft: #e8f0fe;
+  --amber: #f5b301;
+  --danger: #c62828;
+  --ok: #15803d;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-surface: var(--surface);
-  --color-surface-2: var(--surface-2);
-  --color-border: var(--border);
-  --color-border-muted: var(--border-muted);
-  --color-foreground: var(--foreground);
+  --color-paper: var(--paper);
+  --color-canvas: var(--canvas);
+  --color-line: var(--line);
+  --color-line-soft: var(--line-soft);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
   --color-muted: var(--muted);
-  --color-muted-2: var(--muted-2);
-  --color-accent: var(--accent);
-  --color-accent-hover: var(--accent-hover);
-  --font-sans: var(--font-inter);
-  --font-mono: var(--font-geist-mono);
-  --radius: var(--radius);
-  --radius-lg: var(--radius-lg);
-}
-
-/* ==========================================================================
-   Base styles
-   ========================================================================== */
-html {
-  scroll-behavior: smooth;
+  --color-brand: var(--brand);
+  --color-brand-700: var(--brand-700);
+  --color-signal: var(--signal);
+  --color-signal-soft: var(--signal-soft);
+  --color-amber: var(--amber);
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
 html,
@@ -50,290 +47,257 @@ body {
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-geist-sans), var(--font-inter), -apple-system, BlinkMacSystemFont,
-    "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  font-size: 0.9375rem;
-  line-height: 1.5;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  font-feature-settings: "tnum" 1;
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
-@supports (backdrop-filter: blur()) or (-webkit-backdrop-filter: blur()) {
-  .glass {
-    background: color-mix(in srgb, var(--surface-2) 65%, transparent);
-    border: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--signal-soft);
+}
+
+/* Scrollbars discretas */
+.iem-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #c3cede transparent;
+}
+.iem-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+.iem-scroll::-webkit-scrollbar-thumb {
+  background: #c3cede;
+  border-radius: 8px;
+  border: 2px solid var(--paper);
+}
+
+/* Ícone de ativo usado em listas/legenda */
+.iem-badge {
+  display: inline-block;
+  flex-shrink: 0;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+/* Painéis flutuantes sobre o mapa */
+.iem-float {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(15, 30, 54, 0.06), 0 12px 32px -12px rgba(15, 30, 54, 0.28);
+}
+
+/* Botões de controle do mapa */
+.iem-ctrl {
+  display: flex;
+  height: 40px;
+  width: 40px;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-2);
+  transition: background-color 0.15s, color 0.15s;
+}
+.iem-ctrl:hover {
+  background: var(--signal-soft);
+  color: var(--brand);
+}
+.iem-ctrl[aria-pressed="true"] {
+  color: var(--signal);
+}
+
+/* Checkbox customizado */
+.iem-check {
+  appearance: none;
+  height: 16px;
+  width: 16px;
+  flex-shrink: 0;
+  border-radius: 4px;
+  border: 1.5px solid #a9b6c9;
+  background: var(--paper);
+  display: grid;
+  place-content: center;
+  cursor: pointer;
+}
+.iem-check::after {
+  content: "";
+  width: 9px;
+  height: 5px;
+  border-left: 2px solid #fff;
+  border-bottom: 2px solid #fff;
+  transform: rotate(-45deg) translate(1px, -1px);
+  opacity: 0;
+}
+.iem-check:checked {
+  background: var(--brand);
+  border-color: var(--brand);
+}
+.iem-check:checked::after {
+  opacity: 1;
+}
+
+/* ==========================================================================
+   Leaflet
+   ========================================================================== */
+.leaflet-container {
+  font-family: var(--font-sans);
+  background: #e9eef3;
+}
+.leaflet-control-attribution {
+  font-size: 10px;
+  background: rgba(255, 255, 255, 0.85) !important;
+  color: var(--muted);
+  border-top-left-radius: 6px;
+}
+.leaflet-control-attribution a {
+  color: var(--brand);
+}
+
+/* Agrupamentos (visão estadual) */
+.iem-cluster {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--brand);
+  color: #fff;
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: -0.01em;
+  border: 2.5px solid #fff;
+  box-shadow: 0 0 0 5px rgba(11, 61, 145, 0.18), 0 4px 10px rgba(15, 30, 54, 0.3);
+  transition: transform 0.15s;
+}
+.iem-cluster:hover {
+  transform: scale(1.08);
+}
+.iem-cluster--md {
+  background: #0a3a8a;
+  box-shadow: 0 0 0 7px rgba(11, 61, 145, 0.2), 0 4px 10px rgba(15, 30, 54, 0.3);
+}
+.iem-cluster--lg {
+  background: var(--brand-700);
+  font-size: 13px;
+  box-shadow: 0 0 0 9px rgba(11, 61, 145, 0.22), 0 4px 12px rgba(15, 30, 54, 0.32);
+}
+
+/* Camada de pontos em canvas */
+.iem-points-canvas {
+  pointer-events: none;
+}
+.iem-points-canvas.is-zooming {
+  opacity: 0;
+}
+
+/* Rótulo ao passar o mouse sobre um ativo */
+.iem-hover-label {
+  position: absolute;
+  z-index: 650;
+  pointer-events: none;
+  transform: translate(-50%, calc(-100% - 10px));
+  background: var(--ink);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 4px 8px;
+  border-radius: 6px;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(15, 30, 54, 0.25);
+}
+.iem-hover-label small {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 400;
+  color: #b8c6dc;
+}
+
+/* Minha localização */
+.iem-me {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--signal);
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 1px rgba(15, 30, 54, 0.2), 0 2px 6px rgba(15, 30, 54, 0.35);
+  position: relative;
+}
+.iem-me::before {
+  content: "";
+  position: absolute;
+  inset: -9px;
+  border-radius: 999px;
+  background: rgba(31, 111, 235, 0.25);
+  animation: iem-pulse 2.2s ease-out infinite;
+}
+.iem-coord-pin {
+  width: 22px;
+  height: 22px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background: var(--ink);
+  border: 3px solid #fff;
+  box-shadow: 0 3px 8px rgba(15, 30, 54, 0.35);
+}
+
+@keyframes iem-pulse {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
   }
 }
 
-/* ==========================================================================
-   Scrollbars — dark theme
-   ========================================================================== */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+/* Painéis que abrem por ação do usuário */
+@keyframes iem-rise {
+  from {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
 }
-::-webkit-scrollbar-track {
-  background: var(--surface);
-  border: 1px solid var(--border);
-}
-::-webkit-scrollbar-thumb {
-  background: var(--border-muted);
-  border-radius: 4px;
-  transition: background-color 0.2s ease;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: var(--muted);
+.iem-rise {
+  animation: iem-rise 0.2s ease-out;
 }
 
-/* ==========================================================================
-   Leaflet overrides — integrate popups, pins and controls with the dark theme
-   ========================================================================== */
-.leaflet-container {
-  background: #0d1117;
-  font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-    sans-serif;
+@keyframes iem-dots {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+  }
+  40% {
+    opacity: 1;
+  }
 }
-.leaflet-popup-content-wrapper {
-  background: var(--surface-2);
-  color: var(--foreground);
-  border-radius: 0.75rem;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
-  border: 1px solid var(--border);
+.iem-typing span {
+  animation: iem-dots 1.2s infinite;
 }
-.leaflet-popup-tip {
-  background: var(--surface-2);
-  border-top: 1px solid var(--border);
+.iem-typing span:nth-child(2) {
+  animation-delay: 0.15s;
 }
-.leaflet-popup-tip svg {
-  fill: var(--surface-2);
-}
-.leaflet-popup-close-button {
-  color: var(--muted);
-  transition: color 0.2s ease;
-}
-.leaflet-popup-close-button:hover {
-  color: var(--foreground);
-}
-.leaflet-popup-content {
-  margin: 0;
-}
-.leaflet-popup-content-wrapper {
-  padding: 0.875rem;
-}
-.leaflet-control-attribution {
-  background: color-mix(in srgb, var(--surface-2) 70%, transparent) !important;
-  padding: 2px 6px !important;
-  border-radius: 0.375rem !important;
-  color: var(--muted-2) !important;
-  font-weight: 500 !important;
+.iem-typing span:nth-child(3) {
+  animation-delay: 0.3s;
 }
 
-/* ==========================================================================
-   Custom pin + cluster markers
-   ========================================================================== */
-.nep-pin {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 9999px;
-  border: 2px solid #f8fafc;
-  box-shadow:
-    0 1px 3px rgba(0, 0, 0, 0.4),
-    0 0 0 2px color-mix(in srgb, var(--background) 60%, transparent);
-  font-size: 8px;
-  font-weight: 700;
-  color: #fff;
-  line-height: 1;
-  box-sizing: border-box;
-  transition: transform 0.15s ease, box-shadow 0.2s ease;
-}
-.leaflet-marker-icon:hover .nep-pin {
-  transform: scale(1.18);
-  box-shadow:
-    0 4px 12px rgba(0, 0, 0, 0.55),
-    0 0 0 4px color-mix(in srgb, var(--background) 40%, transparent),
-    0 0 10px currentColor;
-}
-
-/* ==========================================================================
-   Unique shapes per point type (aesthetic only). Circle (default) keeps the
-   original .nep-pin look; other shapes use clip-path + white edge via
-   drop-shadow (box-shadow/border are clipped by clip-path).
-   ========================================================================== */
-.nep-pin.nep-shape {
-  border: none;
-  box-shadow: none;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45))
-    drop-shadow(0 0 0 1.5px rgba(255, 255, 255, 0.6))
-    drop-shadow(0 0 3px rgba(255, 255, 255, 0.35));
-}
-.leaflet-marker-icon:hover .nep-pin.nep-shape {
-  box-shadow: none;
-  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.55))
-    drop-shadow(0 0 0 2px rgba(255, 255, 255, 0.7))
-    drop-shadow(0 0 9px rgba(255, 255, 255, 0.5));
-}
-
-/* Small swatches in the sidebar (legend + search results) */
-.nep-swatch {
-  display: inline-block;
-  border-radius: 9999px;
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  box-sizing: border-box;
-}
-
-/* Box shapes (kept as boxes, only border-radius changes) */
-.nep-pin.nep-shape--square {
-  border-radius: 4px;
-}
-.nep-pin.nep-shape--pill {
-  border-radius: 9999px;
-}
-.nep-swatch--square {
-  border-radius: 4px;
-}
-.nep-swatch--pill {
-  border-radius: 9999px;
-}
-
-/* clip-path shapes */
-.nep-pin.nep-shape--tri-up,
-.nep-swatch--tri-up {
-  clip-path: polygon(50% 0, 100% 100%, 0 100%);
-  border-radius: 0;
-  align-items: flex-end;
-  padding-bottom: 14%;
-}
-.nep-pin.nep-shape--tri-down,
-.nep-swatch--tri-down {
-  clip-path: polygon(0 0, 100% 0, 50% 100%);
-  border-radius: 0;
-  align-items: flex-start;
-  padding-top: 14%;
-}
-.nep-pin.nep-shape--diamond,
-.nep-swatch--diamond {
-  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
-  border-radius: 0;
-}
-.nep-pin.nep-shape--pentagon,
-.nep-swatch--pentagon {
-  clip-path: polygon(50% 0, 100% 38%, 82% 100%, 18% 100%, 0 38%);
-  border-radius: 0;
-}
-.nep-pin.nep-shape--hexagon,
-.nep-swatch--hexagon {
-  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
-  border-radius: 0;
-}
-.nep-pin.nep-shape--octagon,
-.nep-swatch--octagon {
-  clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
-  border-radius: 0;
-}
-.nep-pin.nep-shape--star,
-.nep-swatch--star {
-  clip-path: polygon(
-    50% 0,
-    61% 35%,
-    98% 35%,
-    68% 57%,
-    79% 91%,
-    50% 70%,
-    21% 91%,
-    32% 57%,
-    2% 35%,
-    39% 35%
-  );
-  border-radius: 0;
-}
-.nep-pin.nep-shape--bolt,
-.nep-swatch--bolt {
-  clip-path: polygon(50% 0, 100% 55%, 58% 55%, 42% 100%, 46% 55%, 0 55%);
-  border-radius: 0;
-}
-.nep-pin.nep-shape--ring,
-.nep-swatch--ring {
-  border-radius: 50%;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
-}
-.nep-pin.nep-shape--shield,
-.nep-swatch--shield {
-  clip-path: polygon(50% 0, 100% 0, 100% 55%, 50% 100%, 0 55%, 0 0);
-  border-radius: 0;
-}
-.nep-pin.nep-shape--cross,
-.nep-swatch--cross {
-  clip-path: polygon(
-    20% 0,
-    80% 0,
-    80% 20%,
-    100% 20%,
-    100% 80%,
-    80% 80%,
-    80% 100%,
-    20% 100%,
-    20% 80%,
-    0 80%,
-    0 20%,
-    20% 20%
-  );
-  border-radius: 0;
-}
-.nep-pin.nep-shape--arrow,
-.nep-swatch--arrow {
-  clip-path: polygon(50% 0, 90% 35%, 60% 35%, 60% 100%, 40% 100%, 40% 35%, 10% 35%);
-  border-radius: 0;
-}
-.nep-pin.nep-shape--tower,
-.nep-swatch--tower {
-  clip-path: polygon(50% 0, 80% 40%, 70% 40%, 78% 100%, 22% 100%, 30% 40%, 20% 40%);
-  border-radius: 0;
-}
-.nep-pin.nep-shape--burst,
-.nep-swatch--burst {
-  clip-path: polygon(
-    50% 0,
-    61% 39%,
-    100% 50%,
-    61% 61%,
-    50% 100%,
-    39% 61%,
-    0 50%,
-    39% 39%
-  );
-  border-radius: 0;
-}
-
-/* Cluster circle */
-.nep-cluster {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
-  border-radius: 9999px;
-  background: color-mix(in srgb, #3b82f6 65%, #fff 35%);
-  border: 2px solid #f8fafc;
-  color: #fff;
-  font-weight: 700;
-  font-size: 11px;
-  box-shadow:
-    0 1px 3px rgba(0, 0, 0, 0.45),
-    0 0 0 2px color-mix(in srgb, var(--background) 60%, transparent);
-  box-sizing: border-box;
-  transition: transform 0.15s ease, box-shadow 0.2s ease;
-}
-.leaflet-marker-icon:hover .nep-cluster {
-  transform: scale(1.12);
-  box-shadow:
-    0 4px 14px rgba(0, 0, 0, 0.55),
-    0 0 0 4px color-mix(in srgb, var(--background) 40%, transparent);
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

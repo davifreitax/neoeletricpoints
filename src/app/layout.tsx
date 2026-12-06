@@ -1,42 +1,36 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono, Inter } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import "@fontsource/ibm-plex-sans/400.css";
+import "@fontsource/ibm-plex-sans/500.css";
+import "@fontsource/ibm-plex-sans/600.css";
+import "@fontsource/ibm-plex-sans/700.css";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-  display: "swap",
-});
-
 export const metadata: Metadata = {
-  title: "NEP — NEO ELETRIC POINTS",
+  title: "IEM — Indica Electric Map",
   description:
-    "Visualizador e consulta de pontos e ativos elétricos do estado do Rio de Janeiro a partir de bases KMZ.",
+    "Mapa dos ativos da rede elétrica do Rio de Janeiro: localize chaves, religadores, transformadores e torres, filtre por tipo e gere rotas até o local.",
+  applicationName: "Indica Electric Map",
   icons: {
-    apple: "/ícone.png",
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/brand/iem-icon.svg", type: "image/svg+xml" },
+    ],
+    apple: "/brand/apple-touch-icon.png",
   },
+  manifest: "/manifest.webmanifest",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0b3d91",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="pt-BR"
-      data-scroll-behavior="smooth"
-      className={`${geistSans.variable} ${geistMono.variable} ${inter.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col">
-        {children}
-      </body>
+    <html lang="pt-BR" className="h-full antialiased">
+      <body className="h-full overflow-hidden">{children}</body>
     </html>
   );
 }
