@@ -1,322 +1,458 @@
 'use client';
 
-import { useMemo } from 'react';
-import type { LineInfo, Meta, PointInfo, TypeMeta } from '@/lib/types';
-import { shapeForType } from '@/lib/shapes';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { Meta, PointInfo } from '@/lib/types';
+import { ASSET_STYLES, FAMILY_LABEL, FAMILY_ORDER, assetStyle } from '@/lib/assets';
+import { fmtInt } from '@/lib/text';
+import type { LatLon } from '@/lib/geo';
+import { baseName } from '@/lib/attrs';
+import { AssetIcon } from '@/components/ui/AssetIcon';
+import { IconChevronDown, IconClose, IconPin, IconSearch } from '@/components/ui/Icons';
 
-function Swatch({ color, shape }: { color: string; shape: string }) {
-  return (
-    <span
-      className={`nep-swatch ${shape === 'circle' ? '' : `nep-swatch--${shape}`}`}
-      style={{ background: color, width: '0.75rem', height: '0.75rem' }}
-      aria-hidden
-    />
-  );
+export interface Filters {
+  types: Set<string>;
+  bases: Set<string>;
+  city: string;
+  feeder: string;
 }
+
+export const BASE_COLORS: Record<string, string> = {
+  campos: '#1f6feb',
+  cantagalo: '#0e7490',
+  itaperuna: '#6d28d9',
+  macae: '#b45309',
+  padua: '#be185d',
+};
 
 interface SidebarProps {
   meta: Meta | null;
   loading: boolean;
   error: string | null;
-  visibleTypes: Set<string>;
-  setVisibleTypes: (s: Set<string>) => void;
+  filters: Filters;
+  setFilters: (f: Filters) => void;
+  typeCounts: Record<string, number>;
+  cities: [string, number][];
+  feeders: string[];
+  shownCount: number;
+  totalCount: number;
   search: string;
   setSearch: (s: string) => void;
-  searchResults: PointInfo[];
-  filteredCount: number;
-  totalCount: number;
-  linesByBase: Record<string, LineInfo[]>;
+  results: PointInfo[];
+  coordHit: LatLon | null;
+  onPick: (p: PointInfo) => void;
+  onGoCoords: (pos: LatLon) => void;
+  linesOn: Record<string, boolean>;
   linesLoading: Record<string, boolean>;
   toggleLines: (slug: string) => void;
-  showAllLines: boolean;
-  setShowAllLines: (b: boolean) => void;
-  selected: PointInfo | null;
-  onSelect: (p: PointInfo) => void;
-  onLocate: () => void;
-  locating: boolean;
   onClose: () => void;
+  searchRef: React.RefObject<HTMLInputElement | null>;
 }
 
-function StatCard({ value, label }: { value: number; label: string }) {
+function Section({
+  title,
+  aside,
+  children,
+  defaultOpen = true,
+}: {
+  title: string;
+  aside?: React.ReactNode;
+  children: React.ReactNode;
+  defaultOpen?: boolean;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
   return (
-    <div className="rounded-xl border border-border bg-surface-2 p-3 text-center transition-colors hover:bg-surface">
-      <div className="text-2xl font-bold text-foreground">{value.toLocaleString('pt-BR')}</div>
-      <div className="text-[10px] uppercase tracking-wider text-muted-2">{label}</div>
-    </div>
+    <section className="border-t border-line-soft px-4 py-3.5">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <button
+          onClick={() => setOpen(!open)}
+          className="flex items-center gap-1.5 text-[13px] font-semibold text-ink"
+          aria-expanded={open}
+        >
+          <IconChevronDown size={14} className={`text-muted transition-transform ${open ? '' : '-rotate-90'}`} />
+          {title}
+        </button>
+        {aside}
+      </div>
+      {open && children}
+    </section>
   );
 }
 
-export function Sidebar(props: SidebarProps) {
-  const { meta, loading, error, search, setSearch, filteredCount, totalCount } = props;
-  const sortedTypes = useMemo(
-    () => (meta ? Object.values(meta.types).sort((a, b) => a.order - b.order) : []),
-    [meta]
-  );
-  const sortedCities = useMemo(
+export function Sidebar({ searchRef, ...props }: SidebarProps) {
+  const { meta, loading, error, filters, setFilters, search, results } = props;
+  const [active, setActive] = useState(0);
+  const listRef = useRef<HTMLDivElement>(null);
+  const searching = search.trim().length >= 2 || props.coordHit !== null;
+
+  const setSearch = (v: string) => {
+    setActive(0);
+    props.setSearch(v);
+  };
+
+  const families = useMemo(
     () =>
-      meta
-        ? Object.entries(meta.countsByCity).sort((a, b) => b[1] - a[1])
-        : [],
-    [meta]
+      FAMILY_ORDER.map((f) => ({
+        family: f,
+        types: Object.values(ASSET_STYLES).filter((t) => t.family === f),
+      })),
+    []
   );
-  const typesMap: Record<string, TypeMeta> = meta?.types || {};
 
   const toggleType = (key: string) => {
-    const next = new Set(props.visibleTypes);
+    const next = new Set(filters.types);
     if (next.has(key)) next.delete(key);
     else next.add(key);
-    props.setVisibleTypes(next);
+    setFilters({ ...filters, types: next });
+  };
+  const setFamily = (keys: string[], on: boolean) => {
+    const next = new Set(filters.types);
+    keys.forEach((k) => (on ? next.add(k) : next.delete(k)));
+    setFilters({ ...filters, types: next });
+  };
+  const toggleBase = (uot: string) => {
+    const next = new Set(filters.bases);
+    if (next.has(uot)) next.delete(uot);
+    else next.add(uot);
+    setFilters({ ...filters, bases: next });
   };
 
-  const toggleAllTypes = (on: boolean) => {
-    if (!meta) return;
-    props.setVisibleTypes(on ? new Set(Object.keys(meta.types)) : new Set());
+  const allTypes = Object.keys(ASSET_STYLES);
+  const filtersActive =
+    filters.types.size !== allTypes.length || filters.bases.size > 0 || !!filters.city || !!filters.feeder;
+  const clearFilters = () =>
+    setFilters({ types: new Set(allTypes), bases: new Set(), city: '', feeder: '' });
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    const n = results.length + (props.coordHit ? 1 : 0);
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setActive((a) => Math.min(a + 1, n - 1));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActive((a) => Math.max(a - 1, 0));
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (props.coordHit && active === 0) props.onGoCoords(props.coordHit);
+      else {
+        const r = results[active - (props.coordHit ? 1 : 0)];
+        if (r) props.onPick(r);
+      }
+    } else if (e.key === 'Escape') {
+      setSearch('');
+    }
   };
 
-  const results = props.searchResults;
-  const showResults = search.trim().length > 0;
+  useEffect(() => {
+    listRef.current?.querySelector(`[data-i="${active}"]`)?.scrollIntoView({ block: 'nearest' });
+  }, [active]);
 
   return (
-    <aside className="flex h-full w-full shrink-0 flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-xl lg:w-80">
-      <div className="flex items-center justify-end gap-1.5 border-b border-border bg-surface-2 px-2 py-1.5">
-          <button
-            onClick={props.onClose}
-            className="flex h-7 w-7 items-center justify-center rounded-md text-muted-2 transition-colors hover:bg-accent/10 hover:text-foreground focus:outline-none focus:ring-1 focus:ring-accent"
-            aria-label="Ocultar barra lateral"
-            title="Ocultar barra lateral"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <polyline points="15 18 9 12 15 6" />
-            </svg>
+    <aside className="flex h-full w-full flex-col bg-paper">
+      {/* Busca */}
+      <div className="px-4 pb-3 pt-4">
+        <div className="mb-3 flex items-center justify-between lg:hidden">
+          <span className="text-[15px] font-semibold">Buscar e filtrar</span>
+          <button onClick={props.onClose} className="iem-ctrl rounded-lg" aria-label="Fechar painel">
+            <IconClose />
           </button>
+        </div>
+        <label className="group relative block">
+          <span className="sr-only">Buscar ativo</span>
+          <IconSearch
+            size={17}
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted group-focus-within:text-signal"
+          />
+          <input
+            ref={searchRef}
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={onKeyDown}
+            placeholder="Código, alimentador ou cidade"
+            autoComplete="off"
+            spellCheck={false}
+            className="h-11 w-full rounded-xl border border-line bg-canvas pl-10 pr-10 text-[14px] text-ink outline-none transition-colors placeholder:text-muted focus:border-signal focus:bg-paper focus:ring-4 focus:ring-signal/10"
+          />
+          {search ? (
+            <button
+              onClick={() => setSearch('')}
+              className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-muted hover:bg-line-soft hover:text-ink"
+              aria-label="Limpar busca"
+            >
+              <IconClose size={15} />
+            </button>
+          ) : (
+            <kbd className="absolute right-3 top-1/2 hidden -translate-y-1/2 rounded border border-line bg-paper px-1.5 text-[11px] text-muted lg:block">
+              /
+            </kbd>
+          )}
+        </label>
+        {!searching && !search && (
+          <p className="mt-1.5 text-[11.5px] text-muted">Também aceita coordenadas, como -21.54, -42.18</p>
+        )}
+        {!searching && (
+          <p className="mt-2 text-xs text-muted">
+            {loading ? (
+              'Carregando ativos…'
+            ) : (
+              <>
+                <strong className="font-semibold text-ink">{fmtInt(props.shownCount)}</strong> de{' '}
+                {fmtInt(props.totalCount)} ativos no mapa
+                {filtersActive && (
+                  <button onClick={clearFilters} className="ml-2 font-medium text-signal hover:underline">
+                    Limpar filtros
+                  </button>
+                )}
+              </>
+            )}
+          </p>
+        )}
       </div>
 
-      <div className="flex-1 overflow-y-auto p-3">
-        {loading && (
-          <div className="flex items-center gap-2 py-8 text-center text-sm text-muted">
-            <svg
-              className="h-3.5 w-3.5 animate-spin"
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-            >
-              <circle className="opacity-30" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" />
-              <path
-                className="opacity-70"
-                fill="currentColor"
-                d="M4 12a8 8 0 018-8v8H4z"
-              />
-            </svg>
-            Carregando dados…
-          </div>
-        )}
-        {!loading && error && (
-          <div className="rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-300">
-            {error}
+      <div ref={listRef} className="iem-scroll min-h-0 flex-1 overflow-y-auto">
+        {error && (
+          <div className="mx-4 rounded-xl border border-danger/30 bg-danger/5 p-3 text-[13px] text-danger">
+            {error} Verifique se a pasta <code>data</code> foi enviada ao servidor e recarregue a página.
           </div>
         )}
 
-        {!loading && !error && meta && (
+        {/* Resultados de busca */}
+        {searching && (
+          <div className="pb-4">
+            <p className="px-4 pb-2 text-xs text-muted">
+              {results.length === 0 && !props.coordHit
+                ? `Nenhum ativo encontrado para "${search}". Tente o código completo, um alimentador (ex.: VAS02) ou uma cidade.`
+                : results.length >= 60
+                  ? 'Mostrando os 60 primeiros resultados'
+                  : `${results.length} ${results.length === 1 ? 'resultado' : 'resultados'}`}
+            </p>
+            <ul role="listbox" aria-label="Resultados da busca">
+              {props.coordHit && (
+                <li>
+                  <button
+                    data-i={0}
+                    onClick={() => props.onGoCoords(props.coordHit!)}
+                    onMouseEnter={() => setActive(0)}
+                    className={`flex w-full items-center gap-3 px-4 py-2.5 text-left ${active === 0 ? 'bg-signal-soft' : ''}`}
+                  >
+                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-ink text-white">
+                      <IconPin size={15} />
+                    </span>
+                    <span>
+                      <span className="block text-[13px] font-semibold text-ink">Ir para a coordenada</span>
+                      <span className="block text-xs text-muted">
+                        {props.coordHit[0].toFixed(6)}, {props.coordHit[1].toFixed(6)}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              )}
+              {results.map((r, i) => {
+                const n = i + (props.coordHit ? 1 : 0);
+                const st = assetStyle(r.tipo);
+                return (
+                  <li key={r.idx}>
+                    <button
+                      data-i={n}
+                      onClick={() => props.onPick(r)}
+                      onMouseEnter={() => setActive(n)}
+                      className={`flex w-full items-center gap-3 px-4 py-2 text-left ${active === n ? 'bg-signal-soft' : ''}`}
+                    >
+                      <AssetIcon tipo={r.tipo} size={26} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[13px] font-semibold text-ink">{r.id || r.nome}</span>
+                        <span className="block truncate text-xs text-muted">
+                          {st.label}
+                          {r.cidade ? `, ${r.cidade}` : ''}
+                        </span>
+                      </span>
+                      {r.alimentador && (
+                        <span className="shrink-0 rounded-md bg-canvas px-1.5 py-0.5 text-[11px] font-medium text-ink-2">
+                          {r.alimentador}
+                        </span>
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
+
+        {/* Filtros */}
+        {!searching && meta && (
           <>
-            {/* Search */}
-            <div className="mb-3">
-              <div className="relative">
-                <input
-                  type="search"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Buscar código, nome, cidade, alimentador…"
-                  className="peer w-full rounded-lg border border-border bg-surface-2 px-3 py-2 pl-9 text-sm text-foreground placeholder-muted-2 outline-none transition-colors focus:border-accent focus:bg-surface"
-                />
-                <svg
-                  className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted peer-focus:text-accent"
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <circle cx="11" cy="11" r="8" />
-                  <line x1="21" y1="21" x2="15.636" y2="15.636" />
-                </svg>
-                {showResults && (
-                  <div className="absolute left-0 right-0 top-full z-20 mt-1 max-h-72 overflow-y-auto rounded-lg border border-border bg-surface-2 shadow-xl">
-                    {results.length === 0 ? (
-                      <div className="px-3 py-2 text-xs text-muted-2">
-                        Nenhum ponto encontrado para “{search}”.
-                      </div>
-                    ) : (
-                      results.map((r) => {
-                        const t = typesMap[r.tipo] || typesMap.ponto;
-                        return (
-                          <button
-                            key={r.id + r.lat + r.lon}
-                            onClick={() => {
-                              props.onSelect(r);
-                              setSearch('');
-                            }}
-                            className="flex w-full items-center gap-2 border-b border-border/50 px-3 py-2 text-left text-sm text-foreground transition-colors last:border-0 hover:bg-accent/10"
-                          >
-                            <Swatch color={t.color} shape={shapeForType(t.key)} />
-                            <span className="min-w-0 flex-1">
-                              <span className="block truncate text-xs font-bold text-foreground">
-                                {r.id || r.nome}
-                              </span>
-                              <span className="block truncate text-[11px] text-muted-2">
-                                {r.nome !== r.id ? r.nome + ' · ' : ''}
-                                {t.label} · {r.cidade}
-                              </span>
-                            </span>
-                            <span className="shrink-0 text-[10px] text-muted-2">{r.base}</span>
-                          </button>
-                        );
-                      })
-                    )}
-                  </div>
-                )}
+            <Section
+              title="Tipos de ativo"
+              aside={
+                <div className="flex gap-3 text-xs font-medium">
+                  <button className="text-signal hover:underline" onClick={() => setFamily(allTypes, true)}>
+                    Todos
+                  </button>
+                  <button className="text-signal hover:underline" onClick={() => setFamily(allTypes, false)}>
+                    Nenhum
+                  </button>
+                </div>
+              }
+            >
+              <div className="space-y-3">
+                {families.map(({ family, types }) => {
+                  const keys = types.map((t) => t.key);
+                  const on = keys.filter((k) => filters.types.has(k)).length;
+                  return (
+                    <div key={family}>
+                      <label className="mb-1 flex cursor-pointer items-center gap-2 text-xs font-medium text-muted">
+                        <input
+                          type="checkbox"
+                          className="iem-check"
+                          checked={on === keys.length}
+                          ref={(el) => {
+                            if (el) el.indeterminate = on > 0 && on < keys.length;
+                          }}
+                          onChange={(e) => setFamily(keys, e.target.checked)}
+                        />
+                        {FAMILY_LABEL[family]}
+                      </label>
+                      <ul className="ml-1 border-l border-line-soft pl-3">
+                        {types.map((t) => {
+                          const checked = filters.types.has(t.key);
+                          const count = props.typeCounts[t.key] ?? 0;
+                          return (
+                            <li key={t.key}>
+                              <label
+                                className={`flex cursor-pointer items-center gap-2.5 rounded-lg px-1.5 py-1 hover:bg-canvas ${checked ? '' : 'opacity-50'}`}
+                                title={t.hint}
+                              >
+                                <input
+                                  type="checkbox"
+                                  className="iem-check"
+                                  checked={checked}
+                                  onChange={() => toggleType(t.key)}
+                                />
+                                <AssetIcon tipo={t.key} size={22} />
+                                <span className="min-w-0 flex-1 truncate text-[13px] text-ink">{t.label}</span>
+                                <span className="shrink-0 text-xs tabular-nums text-muted">{fmtInt(count)}</span>
+                              </label>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  );
+                })}
               </div>
-              <p className="mt-1 text-[11px] text-muted-2">
-                {filteredCount.toLocaleString('pt-BR')} de {totalCount.toLocaleString('pt-BR')} pontos
-              </p>
-            </div>
+            </Section>
 
-            {/* Summary */}
-            <div className="mb-3 grid grid-cols-2 gap-2">
-              <StatCard value={totalCount} label="Pontos" />
-              <StatCard value={meta.totalLines} label="Linhas" />
-            </div>
-
-            {/* Bases */}
-            <section className="mb-3">
-              <h2 className="mb-1 text-xs font-bold uppercase tracking-wider text-muted-2">
-                Bases
-              </h2>
+            <Section title="Base operacional">
               <div className="flex flex-wrap gap-1.5">
                 {meta.bases.map((b) => {
-                  const active = props.linesByBase[b.slug];
+                  const on = filters.bases.has(b.uot);
                   return (
                     <button
-                      key={b.slug}
-                      onClick={() => props.toggleLines(b.slug)}
-                      title={`Linhas de ${b.name}`}
-                      className={`inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-2 px-2.5 py-1 text-[11px] font-medium text-foreground transition-all duration-200 hover:border-accent hover:bg-accent/10 hover:text-accent focus:outline-none focus:ring-1 focus:ring-accent ${
-                        active ? 'border-accent bg-accent/10 text-accent' : ''
+                      key={b.uot}
+                      onClick={() => toggleBase(b.uot)}
+                      aria-pressed={on}
+                      className={`rounded-lg border px-2.5 py-1.5 text-[13px] transition-colors ${
+                        on
+                          ? 'border-brand bg-brand text-white'
+                          : 'border-line bg-paper text-ink hover:border-signal hover:text-brand'
                       }`}
                     >
-                      {active ? '✓' : props.linesLoading[b.slug] ? '…' : ''}
-                      {b.name}
+                      {baseName(b.uot)}
                     </button>
                   );
                 })}
               </div>
-              <label className="mt-2 flex items-center gap-2 text-xs text-foreground">
-                <input
-                  type="checkbox"
-                  checked={props.showAllLines}
-                  onChange={(e) => props.setShowAllLines(e.target.checked)}
-                  className="h-3.5 w-3.5 accent-accent"
-                />
-                Exibir linhas carregadas
-              </label>
-            </section>
+              <p className="mt-2 text-xs text-muted">
+                {filters.bases.size === 0 ? 'Todas as bases estão no mapa.' : 'Mostrando só as bases marcadas.'}
+              </p>
+            </Section>
 
-            {/* Types / Legend */}
-            <section className="mb-3">
-              <div className="mb-1 flex items-center justify-between">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-muted-2">
-                  Tipos visíveis
-                </h2>
-                <div className="flex gap-2 text-[10px] font-semibold">
-                  <button
-                    className="text-accent hover:underline"
-                    onClick={() => toggleAllTypes(true)}
+            <Section title="Cidade e alimentador">
+              <div className="space-y-2.5">
+                <label className="block">
+                  <span className="mb-1 block text-xs text-muted">Cidade</span>
+                  <select
+                    value={filters.city}
+                    onChange={(e) => setFilters({ ...filters, city: e.target.value })}
+                    className="h-9 w-full rounded-lg border border-line bg-paper px-2.5 text-[13px] text-ink outline-none focus:border-signal"
                   >
-                    Todos
-                  </button>
-                  <button
-                    className="text-accent hover:underline"
-                    onClick={() => toggleAllTypes(false)}
-                  >
-                    Nenhum
-                  </button>
-                </div>
+                    <option value="">Todas as cidades</option>
+                    {props.cities.map(([c, n]) => (
+                      <option key={c} value={c}>
+                        {c} ({fmtInt(n)})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-xs text-muted">Alimentador</span>
+                  <div className="relative">
+                    <input
+                      list="iem-feeders"
+                      value={filters.feeder}
+                      onChange={(e) => setFilters({ ...filters, feeder: e.target.value.toUpperCase() })}
+                      placeholder="Ex.: VAS02"
+                      className="h-9 w-full rounded-lg border border-line bg-paper px-2.5 pr-8 text-[13px] uppercase text-ink outline-none placeholder:normal-case focus:border-signal"
+                    />
+                    {filters.feeder && (
+                      <button
+                        onClick={() => setFilters({ ...filters, feeder: '' })}
+                        className="absolute right-1.5 top-1/2 -translate-y-1/2 text-muted hover:text-ink"
+                        aria-label="Limpar alimentador"
+                      >
+                        <IconClose size={15} />
+                      </button>
+                    )}
+                  </div>
+                  <datalist id="iem-feeders">
+                    {props.feeders.map((f) => (
+                      <option key={f} value={f} />
+                    ))}
+                  </datalist>
+                </label>
               </div>
-              <div className="max-h-52 space-y-0.5 overflow-y-auto pr-1">
-                {sortedTypes.map((t) => {
-                  const on = props.visibleTypes.has(t.key);
+            </Section>
+
+            <Section title="Rede de distribuição" defaultOpen={false}>
+              <p className="mb-2 text-xs text-muted">
+                Desenha os trechos de rede da base. Os arquivos são grandes e carregam sob demanda.
+              </p>
+              <ul className="space-y-1">
+                {meta.bases.map((b) => {
+                  const on = !!props.linesOn[b.slug];
+                  const busy = !!props.linesLoading[b.slug];
                   return (
-                    <label
-                      key={t.key}
-                      className={`flex w-full cursor-pointer items-center gap-2 rounded-lg px-1.5 py-1 text-xs text-foreground transition-colors hover:bg-accent/10 ${
-                        on ? '' : 'opacity-45'
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={on}
-                        onChange={() => toggleType(t.key)}
-                        className="h-3.5 w-3.5 accent-accent"
-                      />
-                      <Swatch color={t.color} shape={shapeForType(t.key)} />
-                      <span className="flex-1 truncate">{t.label}</span>
-                      <span className="shrink-0 text-[10px] text-muted-2">
-                        {meta.countsByType[t.key]?.toLocaleString('pt-BR')}
-                      </span>
-                    </label>
+                    <li key={b.slug}>
+                      <label className="flex cursor-pointer items-center gap-2.5 rounded-lg px-1.5 py-1 hover:bg-canvas">
+                        <input
+                          type="checkbox"
+                          className="iem-check"
+                          checked={on}
+                          disabled={busy}
+                          onChange={() => props.toggleLines(b.slug)}
+                        />
+                        <span className="h-0.5 w-5 rounded" style={{ background: BASE_COLORS[b.slug] ?? '#1f6feb' }} />
+                        <span className="flex-1 text-[13px] text-ink">{b.name}</span>
+                        <span className="text-xs tabular-nums text-muted">
+                          {busy ? 'Carregando…' : `${fmtInt(b.lines)} trechos`}
+                        </span>
+                      </label>
+                    </li>
                   );
                 })}
-              </div>
-            </section>
+              </ul>
+            </Section>
 
-            {/* Cities */}
-            <section className="mb-3">
-              <h2 className="mb-1 text-xs font-bold uppercase tracking-wider text-muted-2">
-                Cidades <span className="font-normal normal-case text-muted-2">({sortedCities.length})</span>
-              </h2>
-              <div className="max-h-40 space-y-0.5 overflow-y-auto pr-1">
-                {sortedCities.map(([city, count]) => (
-                  <div
-                    key={city}
-                    className="flex items-center justify-between rounded-lg px-1.5 py-0.5 text-xs text-foreground"
-                  >
-                    <span className="truncate text-muted-2">{city}</span>
-                    <span className="shrink-0 text-[10px] text-muted-2">
-                      {count.toLocaleString('pt-BR')}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            {/* Geolocation */}
-            <section className="mb-3 rounded-xl border border-border bg-surface-2 p-3 transition-colors hover:bg-surface">
-              <button
-                onClick={props.onLocate}
-                disabled={props.locating}
-                className="w-full rounded-lg bg-emerald-500 px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-emerald-600 disabled:opacity-50"
-              >
-                {props.locating ? 'Localizando…' : 'Usar minha localização'}
-              </button>
-              <p className="mt-1 text-[11px] text-muted-2">
-                Define a origem das rotas para os pontos.
-              </p>
-            </section>
+            <p className="border-t border-line-soft px-4 py-4 text-xs text-muted">
+              Dados das bases KMZ atualizados em{' '}
+              {new Date(meta.generatedAt).toLocaleDateString('pt-BR', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+              })}
+              .
+            </p>
           </>
         )}
       </div>
