@@ -120,22 +120,22 @@ function titleCaseCity(cidade) {
 // ---------------------------------------------------------------
 // Canonical type keys with metadata (label, color, short label)
 const TYPES = {
-  cd: { key: 'cd', label: 'Centro de Distribuição', short: 'CD', color: '#f59e0b', order: 1 },
-  chave_fusivel: { key: 'chave_fusivel', label: 'Chave Fusível', short: 'CF', color: '#f97316', order: 2 },
-  chave_fusivel_lamina: { key: 'chave_fusivel_lamina', label: 'Chave Fusível Lâmina', short: 'CFL', color: '#fb923c', order: 3 },
-  chave_fusivel_religadora: { key: 'chave_fusivel_religadora', label: 'Chave Fusível Religadora', short: 'CFR', color: '#fdba74', order: 4 },
-  chave_faca: { key: 'chave_faca', label: 'Chave Faca', short: 'CFA', color: '#ef4444', order: 5 },
-  chave_na: { key: 'chave_na', label: 'Chave NA', short: 'NA', color: '#dc2626', order: 6 },
-  chave_op_carga: { key: 'chave_op_carga', label: 'Chave de Operação em Carga', short: 'COC', color: '#0ea5e9', order: 7 },
-  ctl: { key: 'ctl', label: 'Chave Telecomandada (CTL)', short: 'CTL', color: '#8b5cf6', order: 8 },
-  religador: { key: 'religador', label: 'Religador', short: 'REL', color: '#22c55e', order: 9 },
-  regulador: { key: 'regulador', label: 'Regulador de Tensão', short: 'REG', color: '#14b8a6', order: 10 },
-  seccionalizador: { key: 'seccionalizador', label: 'Seccionalizador', short: 'SEC', color: '#a16207', order: 11 },
-  fusesaver: { key: 'fusesaver', label: 'Fusesaver', short: 'FS', color: '#ec4899', order: 12 },
-  tripsaver: { key: 'tripsaver', label: 'TripSaver', short: 'TS', color: '#f472b6', order: 13 },
-  saida_alimentador: { key: 'saida_alimentador', label: 'Saída do Alimentador', short: 'SA', color: '#06b6d4', order: 14 },
-  torre_at: { key: 'torre_at', label: 'Torre de Linha de Transmissão', short: 'LT', color: '#6b7280', order: 15 },
-  ponto: { key: 'ponto', label: 'Ponto Elétrico', short: 'PT', color: '#64748b', order: 16 },
+  cd: { key: 'cd', label: 'Centro de Distribuição', short: 'CD', color: '#1D4ED8', order: 1 },
+  chave_fusivel: { key: 'chave_fusivel', label: 'Chave Fusível', short: 'CF', color: '#EA580C', order: 2 },
+  chave_fusivel_lamina: { key: 'chave_fusivel_lamina', label: 'Chave Fusível Lâmina', short: 'CFL', color: '#C2410C', order: 3 },
+  chave_fusivel_religadora: { key: 'chave_fusivel_religadora', label: 'Chave Fusível Religadora', short: 'CFR', color: '#B45309', order: 4 },
+  chave_faca: { key: 'chave_faca', label: 'Chave Faca', short: 'CFA', color: '#DC2626', order: 5 },
+  chave_na: { key: 'chave_na', label: 'Chave NA', short: 'NA', color: '#9F1239', order: 6 },
+  chave_op_carga: { key: 'chave_op_carga', label: 'Chave de Operação em Carga', short: 'COC', color: '#0E7490', order: 7 },
+  ctl: { key: 'ctl', label: 'Chave Telecomandada (CTL)', short: 'CTL', color: '#7C3AED', order: 8 },
+  religador: { key: 'religador', label: 'Religador', short: 'REL', color: '#15803D', order: 9 },
+  regulador: { key: 'regulador', label: 'Regulador de Tensão', short: 'REG', color: '#0F766E', order: 10 },
+  seccionalizador: { key: 'seccionalizador', label: 'Seccionalizador', short: 'SEC', color: '#4D7C0F', order: 11 },
+  fusesaver: { key: 'fusesaver', label: 'Fusesaver', short: 'FS', color: '#BE185D', order: 12 },
+  tripsaver: { key: 'tripsaver', label: 'TripSaver', short: 'TS', color: '#A21CAF', order: 13 },
+  saida_alimentador: { key: 'saida_alimentador', label: 'Saída do Alimentador', short: 'SA', color: '#0B3D91', order: 14 },
+  torre_at: { key: 'torre_at', label: 'Torre de Linha de Transmissão', short: 'LT', color: '#475569', order: 15 },
+  ponto: { key: 'ponto', label: 'Ponto Elétrico', short: 'PT', color: '#64748B', order: 16 },
 };
 
 // Normalized description/equipamento string -> canonical key
@@ -566,7 +566,7 @@ const allPointsCompact = {
 fs.writeFileSync(path.join(OUT_DIR, 'points.all.json'), JSON.stringify(allPointsCompact));
 
 const meta = {
-  app: 'NEP — NEO ELETRIC POINTS',
+  app: 'IEM — Indica Electric Map',
   generatedAt: new Date().toISOString(),
   estado: ESTADO,
   totalPoints,
