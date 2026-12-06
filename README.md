@@ -8,15 +8,23 @@ Mapa dos **ativos da rede elétrica** do Rio de Janeiro, montado a partir das ba
 INDICA Assessoria e Serviços. Encontre chaves, religadores, transformadores e torres, filtre por
 tipo, base, cidade ou alimentador, e gere a rota até o local pelo Google Maps.
 
-> **Stack:** Next.js 16 (exportação estática) · React 19 · Leaflet · Supercluster ·
+> **Stack:** Next.js 16 (exportação estática) · React 19 · Leaflet · MapLibre GL · Supercluster ·
 > Tailwind CSS 4 · TypeScript · PHP (somente para o assistente com IA, opcional).
 
 ---
 
 ## Funcionalidades
 
-- **Mapa ampliável** com zoom, tela cheia, escala e quatro estilos de mapa (Ruas, Claro, Satélite
-  e OpenStreetMap).
+- **Mapa ampliável** com zoom, tela cheia e escala. Há quatro mapas de fundo, todos gratuitos e
+  sem chave:
+  - **Detalhado** (padrão): mapa vetorial do [OpenFreeMap](https://openfreemap.org) com nomes de
+    ruas, bairros, comércios, edificações e sentido das vias, em português;
+  - **Satélite com ruas**: imagem de satélite com nomes de ruas e bairros por cima;
+  - **Claro**: fundo neutro que destaca os ativos;
+  - **Satélite**: só a imagem.
+
+  O mapa escolhido fica salvo no navegador. Se o OpenFreeMap não responder, o IEM troca sozinho
+  para o OpenStreetMap simples.
 - **Símbolo técnico por equipamento:** cada um dos 16 tipos de ativo tem cor própria, forma
   externa que indica a família e um símbolo no estilo de diagrama unifilar.
 
@@ -98,6 +106,7 @@ src/
       PointsCanvas.tsx    camada canvas dos ativos (desenho, clique e rótulo ao passar o mouse)
       MapLayers.tsx       agrupamentos, rede, minha localização, voo/zoom
       MapControls.tsx     zoom, localização, tela cheia, tipo de mapa
+      BasemapLayer.tsx    mapa de fundo (vetorial via MapLibre ou raster)
       Sidebar.tsx         busca e filtros
       AssetCard.tsx       cartão do ativo (rota, Google Maps, copiar coordenadas)
       RouteConnectors.tsx ligação entre ativos do mesmo alimentador (zoom ≥ 12)
@@ -107,6 +116,7 @@ src/
     assets.ts             identidade de cada tipo: cor, família e símbolo SVG
     assistant.ts          motor do assistente (intenções, contagens, proximidade)
     attrs.ts              nomes amigáveis dos campos do KMZ
+    basemaps.ts           mapas de fundo, tradução dos rótulos e estilo satélite com ruas
     search.ts · geo.ts · text.ts · data.ts · types.ts
 
 public/

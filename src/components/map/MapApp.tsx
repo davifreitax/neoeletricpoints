@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { MapContainer, ScaleControl, TileLayer } from 'react-leaflet';
+import { MapContainer, ScaleControl } from 'react-leaflet';
 import L from 'leaflet';
 import { fetchLines, fetchMeta, fetchPoints } from '@/lib/data';
 import type { LineInfo, Meta, PointInfo } from '@/lib/types';
@@ -12,7 +12,9 @@ import { fmtInt } from '@/lib/text';
 import type { AssistantAction } from '@/lib/assistant';
 import { Sidebar, BASE_COLORS, type Filters } from './Sidebar';
 import { AssetCard } from './AssetCard';
-import { MapControls, BASEMAPS } from './MapControls';
+import { MapControls } from './MapControls';
+import { BasemapLayer } from './BasemapLayer';
+import { BASEMAPS, DEFAULT_BASEMAP, FALLBACK_BASEMAP } from '@/lib/basemaps';
 import { PointsCanvas, DETAIL_ZOOM } from './PointsCanvas';
 import { RouteConnectors } from './RouteConnectors';
 import {
@@ -87,7 +89,23 @@ export function MapApp() {
   const [sidebarOpen, setSidebarOpen] = useState(isDesktop);
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [zoom, setZoom] = useState(8);
-  const [basemap, setBasemap] = useState('ruas');
+  const [basemap, setBasemapState] = useState(() => {
+    try {
+      const saved = localStorage.getItem('iem:basemap');
+      if (saved && BASEMAPS.some((b) => b.key === saved && !b.hidden)) return saved;
+    } catch {
+      // armazenamento indisponível
+    }
+    return DEFAULT_BASEMAP;
+  });
+  const setBasemap = useCallback((k: string) => {
+    setBasemapState(k);
+    try {
+      localStorage.setItem('iem:basemap', k);
+    } catch {
+      // armazenamento indisponível
+    }
+  }, []);
 
   const [linesByBase, setLinesByBase] = useState<Record<string, LineInfo[]>>({});
   const [linesOn, setLinesOn] = useState<Record<string, boolean>>({});
@@ -347,6 +365,10 @@ export function MapApp() {
   }, []);
 
   const tiles = BASEMAPS.find((b) => b.key === basemap) ?? BASEMAPS[0];
+  const onBasemapFail = useCallback(() => {
+    setBasemapState(FALLBACK_BASEMAP);
+    setToast('O mapa detalhado não respondeu. Mostrando o mapa simples por enquanto.');
+  }, []);
   const showCard = selected !== null;
 
   return (
@@ -444,15 +466,7 @@ export function MapApp() {
             className="h-full w-full"
             worldCopyJump={false}
           >
-            <TileLayer
-              key={tiles.key}
-              url={tiles.url}
-              attribution={tiles.attribution}
-              subdomains={tiles.subdomains ?? 'abc'}
-              maxNativeZoom={tiles.maxNativeZoom ?? 19}
-              maxZoom={20}
-              detectRetina={false}
-            />
+            <BasemapLayer basemap={tiles} onFail={onBasemapFail} />
             <ScaleControl position="bottomleft" imperial={false} />
             {Object.entries(linesByBase).map(([slug, lines]) =>
               linesOn[slug] ? <NetworkLines key={slug} lines={lines} color={BASE_COLORS[slug] ?? '#1f6feb'} /> : null

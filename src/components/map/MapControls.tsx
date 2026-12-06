@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import type L from 'leaflet';
+import { BASEMAPS } from '@/lib/basemaps';
 import {
   IconExpand,
   IconHome,
@@ -12,53 +13,12 @@ import {
   IconShrink,
 } from '@/components/ui/Icons';
 
-export interface Basemap {
-  key: string;
-  label: string;
-  url: string;
-  attribution: string;
-  maxNativeZoom?: number;
-  subdomains?: string;
-}
-
-export const BASEMAPS: Basemap[] = [
-  {
-    key: 'ruas',
-    label: 'Ruas',
-    url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-    attribution:
-      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
-    subdomains: 'abcd',
-  },
-  {
-    key: 'claro',
-    label: 'Claro',
-    url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-    attribution:
-      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
-    subdomains: 'abcd',
-  },
-  {
-    key: 'satelite',
-    label: 'Satélite',
-    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-    attribution: 'Imagens &copy; Esri, Maxar, Earthstar Geographics',
-    maxNativeZoom: 18,
-  },
-  {
-    key: 'osm',
-    label: 'OpenStreetMap',
-    url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-    subdomains: 'abc',
-  },
-];
-
 const PREVIEW: Record<string, string> = {
-  ruas: 'linear-gradient(135deg,#f2efe9 0 45%,#fbd58a 45% 50%,#f2efe9 50% 70%,#aad3df 70%)',
-  claro: 'linear-gradient(135deg,#fafafa 0 45%,#e3e3e3 45% 50%,#fafafa 50% 70%,#d4dadc 70%)',
-  satelite: 'linear-gradient(135deg,#3b5323 0 40%,#6b7f4a 40% 60%,#2f4a5e 60%)',
-  osm: 'linear-gradient(135deg,#f2efe9 0 45%,#e892a2 45% 50%,#f2efe9 50% 70%,#aad3df 70%)',
+  detalhado:
+    'linear-gradient(160deg,#f8f4f0 0 30%,#ffffff 30% 34%,#f8f4f0 34% 52%,#fcd68a 52% 56%,#e2efd9 56% 74%,#a9d3f0 74%)',
+  hibrido: 'linear-gradient(160deg,#3b5323 0 42%,#f5f5f5 42% 45%,#55683a 45% 66%,#f5f5f5 66% 69%,#2f4a5e 69%)',
+  claro: 'linear-gradient(160deg,#fafafa 0 45%,#e3e3e3 45% 49%,#fafafa 49% 72%,#d4dadc 72%)',
+  satelite: 'linear-gradient(160deg,#3b5323 0 40%,#6b7f4a 40% 60%,#2f4a5e 60%)',
 };
 
 export function MapControls({
@@ -113,25 +73,31 @@ export function MapControls({
           <IconLayers />
         </button>
         {layersOpen && (
-          <div className="iem-float iem-rise absolute right-12 top-0 w-56 p-2">
+          <div className="iem-float iem-rise absolute right-12 top-0 w-64 p-2">
             <p className="px-1.5 pb-1.5 text-xs font-medium text-muted">Tipo de mapa</p>
             <div className="grid grid-cols-2 gap-1.5">
-              {BASEMAPS.map((b) => (
+              {BASEMAPS.filter((b) => !b.hidden).map((b) => (
                 <button
                   key={b.key}
                   onClick={() => {
                     setBasemap(b.key);
                     setLayersOpen(false);
                   }}
+                  title={b.hint}
                   className={`rounded-lg border p-1 text-left text-xs ${
                     basemap === b.key ? 'border-signal ring-2 ring-signal/20' : 'border-line hover:border-signal'
                   }`}
                 >
                   <span className="mb-1 block h-10 rounded-md" style={{ background: PREVIEW[b.key] }} />
-                  <span className={`px-0.5 font-medium ${basemap === b.key ? 'text-brand' : 'text-ink'}`}>{b.label}</span>
+                  <span className={`block px-0.5 font-medium leading-tight ${basemap === b.key ? 'text-brand' : 'text-ink'}`}>
+                    {b.label}
+                  </span>
                 </button>
               ))}
             </div>
+            <p className="px-1.5 pt-2 text-[11.5px] leading-snug text-muted">
+              {BASEMAPS.find((b) => b.key === basemap)?.hint}
+            </p>
           </div>
         )}
       </div>
