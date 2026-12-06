@@ -31,3 +31,11 @@ Thumbs.db
 *.swp
 
 .vercel
+
+# chave da IA no servidor
+public/api/config.php
+tsconfig.tsbuildinfo
+
+# arquivos gerados pelo next dev
+AGENTS.md
+CLAUDE.md
