@@ -1,9 +1,8 @@
 import type { CompactPoint, LineInfo, Meta, PointInfo, PointsFile } from './types';
 import { normalize } from './text';
+import { asset } from './base';
 
-// Caminhos relativos à raiz do site (o IEM deve ser publicado na raiz do
-// domínio ou subdomínio).
-const DATA = '/data';
+const DATA = asset('/data');
 
 export async function fetchMeta(): Promise<Meta> {
   const res = await fetch(`${DATA}/meta.json`, { cache: 'force-cache' });

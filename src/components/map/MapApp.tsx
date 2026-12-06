@@ -29,6 +29,7 @@ import {
 } from './MapLayers';
 import { Assistant } from '@/components/assistant/Assistant';
 import { IconAssistant, IconPanel } from '@/components/ui/Icons';
+import { asset } from '@/lib/base';
 
 const RJ_BOUNDS: [LatLon, LatLon] = [
   [-22.75, -42.75],
@@ -386,7 +387,7 @@ export function MapApp() {
         </button>
         <a href="./" className="flex min-w-0 items-center gap-2.5" aria-label="Indica Electric Map, início">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/iem-icon-white.svg" alt="" className="h-9 w-9 shrink-0" />
+          <img src={asset('/brand/iem-icon-white.svg')} alt="" className="h-9 w-9 shrink-0" />
           <span className="min-w-0 leading-none">
             <span className="block truncate text-[16px] font-semibold tracking-[-0.01em]">Indica Electric Map</span>
             <span className="mt-1 block truncate text-[11.5px] text-white/65">Rede elétrica do Rio de Janeiro</span>

@@ -4,6 +4,7 @@ import "@fontsource/ibm-plex-sans/500.css";
 import "@fontsource/ibm-plex-sans/600.css";
 import "@fontsource/ibm-plex-sans/700.css";
 import "./globals.css";
+import { asset } from "@/lib/base";
 
 export const metadata: Metadata = {
   title: "IEM — Indica Electric Map",
@@ -12,12 +13,12 @@ export const metadata: Metadata = {
   applicationName: "Indica Electric Map",
   icons: {
     icon: [
-      { url: "/favicon.ico", sizes: "any" },
-      { url: "/brand/iem-icon.svg", type: "image/svg+xml" },
+      { url: asset("/favicon.ico"), sizes: "any" },
+      { url: asset("/brand/iem-icon.svg"), type: "image/svg+xml" },
     ],
-    apple: "/brand/apple-touch-icon.png",
+    apple: asset("/brand/apple-touch-icon.png"),
   },
-  manifest: "/manifest.webmanifest",
+  manifest: asset("/manifest.webmanifest"),
 };
 
 export const viewport: Viewport = {

@@ -7,6 +7,7 @@ import { assetStyle } from '@/lib/assets';
 import { fmtDistance, googleMapsRoute, type LatLon } from '@/lib/geo';
 import { AssetIcon } from '@/components/ui/AssetIcon';
 import { IconClose, IconLocate, IconRoute, IconSend, IconFilter } from '@/components/ui/Icons';
+import { asset } from '@/lib/base';
 
 interface Msg {
   id: number;
@@ -60,7 +61,7 @@ function RichText({ text }: { text: string }) {
 let llmStatus: Promise<boolean> | null = null;
 function checkLlm(): Promise<boolean> {
   if (!llmStatus) {
-    llmStatus = fetch('/api/chat.php?status=1', { cache: 'no-store' })
+    llmStatus = fetch(asset('/api/chat.php?status=1'), { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : { enabled: false }))
       .then((j: { enabled?: boolean }) => Boolean(j.enabled))
       .catch(() => false);
@@ -123,7 +124,7 @@ export function Assistant({
     setMsgs((m) => [...m, userMsg, { id: botId, role: 'bot', text: '', reply, pending: true }]);
     try {
       const history = msgs.slice(-6).map((m) => ({ role: m.role === 'user' ? 'user' : 'assistant', text: m.text }));
-      const res = await fetch('/api/chat.php', {
+      const res = await fetch(asset('/api/chat.php'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -159,7 +160,7 @@ export function Assistant({
     >
       <header className="flex items-center gap-3 bg-brand px-4 py-3 text-white">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/iem-icon-white.svg" alt="" className="h-8 w-8" />
+        <img src={asset('/brand/iem-icon-white.svg')} alt="" className="h-8 w-8" />
         <div className="min-w-0 flex-1">
           <p className="text-[14px] font-semibold leading-tight">Assistente IEM</p>
           <p className="text-xs text-white/70">
