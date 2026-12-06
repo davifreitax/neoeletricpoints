@@ -115,7 +115,32 @@ Segurança da ponte:
 - limita as perguntas por minuto por IP;
 - limita o tamanho da entrada.
 
-## 8. Hospedagem
+## 8. Uso sem internet
+
+Pensado para equipes em áreas de sombra, sem dados móveis.
+
+| Camada | Como funciona |
+|---|---|
+| App | `sw.js` (gerado no build por `scripts/build-sw.mjs`) guarda HTML, JavaScript, CSS, fontes e ícones. As páginas tentam a rede por 3,5 s e, sem sinal, abrem a cópia salva |
+| Dados | `meta.json`, `points.all.json` e a rede da base ficam no cache `iem-dados`. Com internet, sempre vem a versão nova |
+| Mapa | Protocolo próprio do MapLibre (`iem://`): cada tile, fonte e sprite é procurado primeiro no aparelho (Cache API) e só depois na rede. Tiles vistos navegando vão para um cache de passagem limitado a 4.000 itens |
+| Pacote por base | **Uso sem internet → Baixar** salva estilos, TileJSON, fontes, sprites e tiles do zoom 8 ao 14. Até o zoom 12 vai a área inteira; nos zooms 13 e 14, só os blocos com ativos e vizinhos, o que reduz o download pela metade ou mais |
+| Versão dos tiles | Tiles são guardados sem a versão do OpenFreeMap na chave, então uma atualização semanal do servidor não invalida o que já foi baixado |
+| GPS | `watchPosition` com alta precisão usa o GPS do aparelho, que não depende de internet. O modo seguir recentraliza o mapa a cada posição e pausa ao arrastar |
+| Direção | Distância e rumo (ex.: "621 m a nordeste, 46°") calculados no aparelho |
+
+Tamanho estimado do mapa offline por base: Campos ~90 MB, Macaé ~80 MB, Itaperuna ~59 MB, Cantagalo
+~56 MB e Pádua ~52 MB, mais ~28 MB de dados compartilhados.
+
+O app pede ao navegador armazenamento persistente. No iPhone, instalar na Tela de Início evita que o
+sistema apague os dados.
+
+Limitações offline:
+
+- a imagem de satélite e a IA do assistente precisam de internet; o assistente local funciona;
+- o Google Maps só traça rota offline se a área também estiver baixada no próprio app dele.
+
+## 9. Hospedagem
 
 | Destino | Como |
 |---|---|
@@ -124,7 +149,7 @@ Segurança da ponte:
 
 O `.htaccess` força HTTPS (o GPS do navegador exige) e ativa compressão gzip e cache.
 
-## 9. Testes realizados
+## 10. Testes realizados
 
 | Teste | Resultado |
 |---|---|
@@ -136,11 +161,12 @@ O `.htaccess` força HTTPS (o GPS do navegador exige) e ativa compressão gzip e
 | Alinhamento do mapa vetorial com os ativos (linhas de referência sobre o religador PD50093) | Alinhado |
 | Troca automática para o mapa de reserva com o OpenFreeMap fora do ar | Aprovado |
 | `api/chat.php`: sem chave, origem não autorizada, falha do provedor | Respostas corretas (503, 403, 502 com fallback) |
+| Offline de ponta a ponta no celular (390×844): baixar Pádua (1.159 tiles), cortar a rede e recarregar | App abriu, mapa vetorial do cache, busca, cartão, GPS e direção funcionando; zero requisições ao servidor de mapa |
 
 As telas em [prints/](prints/) foram capturadas num ambiente sem acesso aos servidores de mapa.
 Por isso o fundo aparece liso; no site publicado, o mapa detalhado aparece por baixo dos ativos.
 
-## 10. Limitações e próximos passos
+## 11. Limitações e próximos passos
 
 - O nível de detalhe do mapa depende do OpenStreetMap. Ruas e bairros da região estão bem
   mapeados; comércios são menos completos que no Google Maps.
@@ -150,4 +176,4 @@ Por isso o fundo aparece liso; no site publicado, o mapa detalhado aparece por b
 - Próximos passos sugeridos:
   - atualização das bases por upload no próprio site;
   - histórico de manutenções por ativo;
-  - modo offline para áreas sem sinal.
+  - sincronizar automaticamente os pacotes offline quando houver Wi-Fi.

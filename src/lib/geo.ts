@@ -51,3 +51,18 @@ export function googleMapsRoute(dest: LatLon, origin?: LatLon | null): string {
   const o = origin ? `&origin=${origin[0]},${origin[1]}` : '';
   return `https://www.google.com/maps/dir/?api=1${o}&destination=${dest[0]},${dest[1]}&travelmode=driving`;
 }
+
+/** Rumo em graus (0 = norte) de a para b. */
+export function bearing(a: LatLon, b: LatLon): number {
+  const la1 = (a[0] * Math.PI) / 180;
+  const la2 = (b[0] * Math.PI) / 180;
+  const dLon = ((b[1] - a[1]) * Math.PI) / 180;
+  const y = Math.sin(dLon) * Math.cos(la2);
+  const x = Math.cos(la1) * Math.sin(la2) - Math.sin(la1) * Math.cos(la2) * Math.cos(dLon);
+  return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+}
+
+const POINTS = ['norte', 'nordeste', 'leste', 'sudeste', 'sul', 'sudoeste', 'oeste', 'noroeste'];
+export function compassName(deg: number): string {
+  return POINTS[Math.round(deg / 45) % 8];
+}

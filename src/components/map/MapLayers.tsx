@@ -129,7 +129,25 @@ const coordIcon = L.divIcon({
   iconAnchor: [11, 26],
 });
 
-export function MyLocation({ pos, accuracy }: { pos: LatLon; accuracy: number | null }) {
+function meIconFor(heading: number | null) {
+  if (heading === null) return meIcon;
+  return L.divIcon({
+    className: '',
+    html: `<div class="iem-me-dir" style="transform:rotate(${Math.round(heading)}deg)"></div><div class="iem-me"></div>`,
+    iconSize: [18, 18],
+    iconAnchor: [9, 9],
+  });
+}
+
+export function MyLocation({
+  pos,
+  accuracy,
+  heading = null,
+}: {
+  pos: LatLon;
+  accuracy: number | null;
+  heading?: number | null;
+}) {
   return (
     <>
       {accuracy !== null && accuracy < 3000 && (
@@ -140,7 +158,7 @@ export function MyLocation({ pos, accuracy }: { pos: LatLon; accuracy: number | 
           interactive={false}
         />
       )}
-      <Marker position={pos} icon={meIcon} zIndexOffset={900}>
+      <Marker position={pos} icon={meIconFor(heading)} zIndexOffset={900}>
         <Tooltip direction="top" offset={[0, -10]}>
           Você está aqui
         </Tooltip>

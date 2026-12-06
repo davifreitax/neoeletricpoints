@@ -46,6 +46,9 @@ interface SidebarProps {
   toggleLines: (slug: string) => void;
   onClose: () => void;
   searchRef: React.RefObject<HTMLInputElement | null>;
+  offline: React.ReactNode;
+  offlineLabel: string;
+  offlineOpen: boolean;
 }
 
 function Section({
@@ -282,6 +285,14 @@ export function Sidebar({ searchRef, ...props }: SidebarProps) {
         {/* Filtros */}
         {!searching && meta && (
           <>
+            <Section
+              title="Uso sem internet"
+              defaultOpen={props.offlineOpen}
+              aside={<span className="text-xs text-muted">{props.offlineLabel}</span>}
+            >
+              {props.offline}
+            </Section>
+
             <Section
               title="Tipos de ativo"
               aside={

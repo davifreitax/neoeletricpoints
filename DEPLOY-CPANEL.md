@@ -67,7 +67,19 @@ Sem esta etapa o assistente já funciona, respondendo direto com os dados do map
 Proteções já incluídas: a chave fica só no servidor, o acesso ao `config.php` é bloqueado, só o
 próprio site pode chamar a API e há limite de perguntas por minuto (`rate_limit_per_minute`).
 
-## 6. Atualizar o mapa depois
+## 6. Uso sem internet
+
+O pacote já inclui o `sw.js`, que deixa o app disponível offline. Isso exige HTTPS (passo 4). No
+celular:
+
+1. Abra o site com internet e instale na tela inicial (Android: menu → **Instalar app**; iPhone:
+   Compartilhar → **Adicionar à Tela de Início**).
+2. Em **Uso sem internet**, baixe as bases onde a equipe trabalha, de preferência no Wi-Fi.
+
+Depois de publicar uma versão nova, os aparelhos atualizam o app sozinhos na próxima abertura com
+internet. Os mapas baixados são mantidos.
+
+## 7. Atualizar o mapa depois
 
 Repita os passos 1 e 3 (extrair por cima substitui os arquivos). O `api/config.php` não vem no
 pacote, então a chave configurada no servidor é mantida.

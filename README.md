@@ -66,6 +66,12 @@ Documentação: [especificações](docs/ESPECIFICACOES.md) · [relatório técni
   O assistente funciona **sem custo e sem chave**. Se uma chave de IA (Claude, ChatGPT ou Gemini)
   for configurada no servidor, as respostas passam a ser redigidas pela IA, sempre a partir dos
   fatos calculados no mapa.
+- **Funciona sem internet:** o app fica instalado no aparelho (PWA). Em **Uso sem internet**, cada
+  base pode ser baixada com o mapa da área, os ativos e a rede. Sem sinal, o IEM:
+  - abre normalmente;
+  - mostra o mapa salvo e todos os ativos, com busca, filtros e assistente;
+  - **segue a sua posição pelo GPS**, que não depende de dados móveis;
+  - mostra a distância e a direção até o ativo selecionado.
 - **Responsivo:** no celular a busca vira gaveta lateral e o cartão do ativo vira painel inferior.
   Também pode ser instalado como app (PWA).
 
@@ -127,6 +133,7 @@ src/
       MapLayers.tsx       agrupamentos, rede, minha localização, voo/zoom
       MapControls.tsx     zoom, localização, tela cheia, tipo de mapa
       BasemapLayer.tsx    mapa de fundo (vetorial via MapLibre ou raster)
+      OfflinePanel.tsx    download das bases para uso sem internet
       Sidebar.tsx         busca e filtros
       AssetCard.tsx       cartão do ativo (rota, Google Maps, copiar coordenadas)
       RouteConnectors.tsx ligação entre ativos do mesmo alimentador (zoom ≥ 12)
@@ -137,6 +144,7 @@ src/
     assistant.ts          motor do assistente (intenções, contagens, proximidade)
     attrs.ts              nomes amigáveis dos campos do KMZ
     basemaps.ts           mapas de fundo, tradução dos rótulos e estilo satélite com ruas
+    offline.ts            protocolo de mapa com cache, pacotes por base e armazenamento
     search.ts · geo.ts · text.ts · data.ts · types.ts
 
 public/
@@ -151,6 +159,8 @@ docs/
   prints/                 telas da aplicação
 
 scripts/
+  build-sw.mjs            gera o service worker (sw.js) após o build
+  sw.template.js          service worker: app e dados disponíveis offline
   convert.mjs             conversor KMZ → JSON
   package-cpanel.mjs      gera o zip de deploy
 ```

@@ -238,6 +238,19 @@ body {
   background: rgba(31, 111, 235, 0.25);
   animation: iem-pulse 2.2s ease-out infinite;
 }
+.iem-me-dir {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  margin-left: -9px;
+  margin-top: -30px;
+  border-left: 9px solid transparent;
+  border-right: 9px solid transparent;
+  border-bottom: 20px solid rgba(31, 111, 235, 0.55);
+  transform-origin: 9px 30px;
+}
 .iem-coord-pin {
   width: 22px;
   height: 22px;

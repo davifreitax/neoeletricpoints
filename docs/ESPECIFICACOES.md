@@ -35,6 +35,11 @@ bases KMZ fornecidas pela concessionária.
 | RF16 | Assistente conversacional em português sobre os dados do mapa | Atendido |
 | RF17 | Assistente com IA generativa opcional, sem expor a chave no navegador | Atendido |
 | RF18 | Interface responsiva (celular e computador) e instalável como app (PWA) | Atendido |
+| RF19 | Abrir e usar o app sem conexão (áreas de sombra) | Atendido |
+| RF20 | Baixar, atualizar e remover o mapa offline de cada base, com progresso e tamanho | Atendido |
+| RF21 | Seguir a posição do usuário pelo GPS sem internet, centralizando o mapa | Atendido |
+| RF22 | Mostrar distância e direção (rumo) do usuário até o ativo, sem internet | Atendido |
+| RF23 | Indicar na tela quando o app está sem conexão | Atendido |
 
 ## 4. Requisitos não funcionais
 
@@ -46,6 +51,7 @@ bases KMZ fornecidas pela concessionária.
 | RNF04 | HTTPS obrigatório (necessário para o GPS) |
 | RNF05 | Contraste e foco visível de teclado; animações respeitam "reduzir movimento" |
 | RNF06 | Custo zero de mapas: nenhum provedor que exija cartão de crédito ou cobrança por uso |
+| RNF07 | Mapa offline de uma base entre ~50 e ~90 MB; dados dos ativos ~28 MB (compartilhados entre bases) |
 
 ## 5. Identidade visual
 

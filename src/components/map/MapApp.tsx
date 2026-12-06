@@ -28,6 +28,8 @@ import {
   type FlyRequest,
 } from './MapLayers';
 import { Assistant } from '@/components/assistant/Assistant';
+import { OfflinePanel, offlineAsideLabel, useOfflineSummary } from './OfflinePanel';
+import { CACHE_DATA } from '@/lib/offline';
 import { IconAssistant, IconPanel } from '@/components/ui/Icons';
 import { asset } from '@/lib/base';
 
@@ -66,6 +68,21 @@ function useIsDesktop() {
     return () => mq.removeEventListener('change', h);
   }, []);
   return desk;
+}
+
+function useOnline() {
+  const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine));
+  useEffect(() => {
+    const on = () => setOnline(true);
+    const off = () => setOnline(false);
+    window.addEventListener('online', on);
+    window.addEventListener('offline', off);
+    return () => {
+      window.removeEventListener('online', on);
+      window.removeEventListener('offline', off);
+    };
+  }, []);
+  return online;
 }
 
 export function MapApp() {
@@ -112,13 +129,22 @@ export function MapApp() {
   const [linesOn, setLinesOn] = useState<Record<string, boolean>>({});
   const [linesLoading, setLinesLoading] = useState<Record<string, boolean>>({});
 
-  const [me, setMe] = useState<{ pos: LatLon; accuracy: number | null } | null>(null);
+  const [me, setMe] = useState<{ pos: LatLon; accuracy: number | null; heading: number | null } | null>(null);
   const [locating, setLocating] = useState(false);
+  const [following, setFollowing] = useState(false);
+  const online = useOnline();
   const [coordPin, setCoordPin] = useState<LatLon | null>(null);
   const [fly, setFly] = useState<FlyRequest | null>(null);
   const [fit, setFit] = useState<{ box: [LatLon, LatLon]; seq: number } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const flySeq = useRef(0);
+  const packs = useOfflineSummary();
+
+  // Service worker: guarda o app no aparelho para abrir sem internet
+  useEffect(() => {
+    if (process.env.NODE_ENV !== 'production' || !('serviceWorker' in navigator)) return;
+    navigator.serviceWorker.register(asset('/sw.js'), { scope: asset('/') }).catch(() => {});
+  }, []);
 
   // ------------------------------------------------------------------ dados
   useEffect(() => {
@@ -129,6 +155,17 @@ export function MapApp() {
         if (cancelled) return;
         setMeta(m);
         setPoints(p);
+        // Guarda os dados para a próxima abertura sem internet (vem do cache HTTP)
+        if (typeof caches !== 'undefined') {
+          caches
+            .open(CACHE_DATA)
+            .then(async (c) => {
+              for (const u of [asset('/data/meta.json'), asset('/data/points.all.json')]) {
+                if (!(await c.match(u))) await c.add(u);
+              }
+            })
+            .catch(() => {});
+        }
       } catch (e) {
         if (!cancelled) setError(e instanceof Error ? e.message : 'Não foi possível carregar os dados.');
       } finally {
@@ -277,33 +314,98 @@ export function MapApp() {
     [flyTo, isDesktop]
   );
 
+  // GPS: acompanha a posição continuamente (funciona sem internet, pelo GPS
+  // do aparelho). No modo "seguir", o mapa fica centralizado em você.
+  const watchRef = useRef<number | null>(null);
+  const gotFix = useRef(false);
+  const wantFly = useRef(false);
+  const flying = useRef(false);
+  // Voo até a posição: o modo seguir não interrompe a animação
+  const flyToMe = useCallback(
+    (p: LatLon) => {
+      flying.current = true;
+      map?.once('moveend', () => {
+        flying.current = false;
+      });
+      flyTo(p, Math.max(map?.getZoom() ?? 0, 16));
+    },
+    [flyTo, map]
+  );
   const locate = useCallback(
     (opts: { fly?: boolean } = { fly: true }) => {
       if (!('geolocation' in navigator)) {
         setToast('Este navegador não oferece localização por GPS.');
         return;
       }
+      if (opts.fly) {
+        setFollowing(true);
+        wantFly.current = true;
+        if (me) {
+          wantFly.current = false;
+          flyToMe(me.pos);
+        }
+      }
+      if (watchRef.current !== null) return;
       setLocating(true);
-      navigator.geolocation.getCurrentPosition(
+      gotFix.current = false;
+      const slow = setTimeout(() => {
+        if (!gotFix.current) setToast('Procurando sinal de GPS… Em área aberta a posição aparece mais rápido.');
+      }, 5000);
+      watchRef.current = navigator.geolocation.watchPosition(
         (pos) => {
+          clearTimeout(slow);
+          gotFix.current = true;
           const p: LatLon = [pos.coords.latitude, pos.coords.longitude];
-          setMe({ pos: p, accuracy: pos.coords.accuracy ?? null });
+          setMe({
+            pos: p,
+            accuracy: pos.coords.accuracy ?? null,
+            heading: Number.isFinite(pos.coords.heading) && (pos.coords.speed ?? 0) > 0.5 ? pos.coords.heading : null,
+          });
           setLocating(false);
-          if (opts.fly) flyTo(p, 15);
+          if (wantFly.current) {
+            wantFly.current = false;
+            flyToMe(p);
+          }
         },
         (err) => {
+          if (gotFix.current && err.code !== err.PERMISSION_DENIED) return;
+          clearTimeout(slow);
           setLocating(false);
+          setFollowing(false);
+          if (watchRef.current !== null) navigator.geolocation.clearWatch(watchRef.current);
+          watchRef.current = null;
           setToast(
             err.code === err.PERMISSION_DENIED
               ? 'Localização bloqueada. Libere o acesso à localização nas configurações do navegador.'
-              : 'Não foi possível obter sua localização agora. Tente novamente em área aberta.'
+              : 'Não foi possível obter sinal de GPS agora. Tente novamente em área aberta.'
           );
         },
-        { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 }
+        { enableHighAccuracy: true, timeout: 30000, maximumAge: 10000 }
       );
     },
-    [flyTo]
+    [flyToMe, me]
   );
+
+  useEffect(
+    () => () => {
+      if (watchRef.current !== null) navigator.geolocation.clearWatch(watchRef.current);
+    },
+    []
+  );
+
+  // Seguir: recentraliza a cada nova posição; arrastar o mapa pausa o modo
+  useEffect(() => {
+    if (!map || !following || !me || wantFly.current || flying.current) return;
+    map.panTo(me.pos, { animate: true, duration: 0.5 });
+  }, [map, following, me]);
+  useEffect(() => {
+    if (!map) return;
+    const stop = () => setFollowing(false);
+    map.on('dragstart', stop);
+    return () => {
+      map.off('dragstart', stop);
+    };
+  }, [map]);
 
   const applyFilter = useCallback(
     (f: { tipo?: string; cidade?: string; base?: string; feeder?: string }) => {
@@ -368,7 +470,11 @@ export function MapApp() {
   const tiles = BASEMAPS.find((b) => b.key === basemap) ?? BASEMAPS[0];
   const onBasemapFail = useCallback(() => {
     setBasemapState(FALLBACK_BASEMAP);
-    setToast('O mapa detalhado não respondeu. Mostrando o mapa simples por enquanto.');
+    setToast(
+      navigator.onLine
+        ? 'O mapa detalhado não respondeu. Mostrando o mapa simples por enquanto.'
+        : 'Sem internet e sem mapa salvo desta área. Os ativos e o GPS continuam funcionando; baixe a base em "Uso sem internet".'
+    );
   }, []);
   const showCard = selected !== null;
 
@@ -394,7 +500,17 @@ export function MapApp() {
           </span>
         </a>
         <div className="flex-1" />
-        {meta && (
+        {!online && (
+          <button
+            onClick={() => setSidebarOpen(true)}
+            className="flex h-8 items-center gap-1.5 rounded-full bg-amber px-3 text-xs font-semibold text-ink"
+            title="Sem conexão: usando dados salvos no aparelho"
+          >
+            <span className="h-2 w-2 rounded-full bg-ink/70" aria-hidden />
+            Offline
+          </button>
+        )}
+        {meta && online && (
           <p className="hidden text-right text-xs leading-tight text-white/70 md:block">
             <span className="block text-[13px] font-semibold text-white">{fmtInt(meta.totalPoints)} ativos</span>
             {meta.bases.length} bases operacionais
@@ -451,6 +567,11 @@ export function MapApp() {
               toggleLines={toggleLines}
               onClose={() => setSidebarOpen(false)}
               searchRef={searchRef}
+              offlineLabel={offlineAsideLabel(packs, meta?.bases.length ?? 5)}
+              offlineOpen={!isDesktop && Object.keys(packs).length === 0}
+              offline={
+                meta ? <OfflinePanel meta={meta} points={points} online={online} onToast={setToast} /> : null
+              }
             />
           </div>
         </div>
@@ -484,7 +605,7 @@ export function MapApp() {
                 />
               </>
             )}
-            {me && <MyLocation pos={me.pos} accuracy={me.accuracy} />}
+            {me && <MyLocation pos={me.pos} accuracy={me.accuracy} heading={me.heading} />}
             {coordPin && <CoordinatePin pos={coordPin} />}
             <FlyController request={fly} bounds={fit} />
             <ZoomWatcher onZoom={setZoom} />
@@ -495,9 +616,9 @@ export function MapApp() {
             map={map}
             basemap={basemap}
             setBasemap={setBasemap}
-            onLocate={() => locate({ fly: true })}
+            onLocate={() => (following ? setFollowing(false) : locate({ fly: true }))}
             locating={locating}
-            hasLocation={me !== null}
+            following={following}
             onHome={() => fitTo(boundsOf(filtered) ?? RJ_BOUNDS)}
             fullscreenTarget={() => rootRef.current}
           />
@@ -538,6 +659,7 @@ export function MapApp() {
                   onOpenCode={openCode}
                   onShowFeeder={(f) => applyFilter({ feeder: f.toUpperCase() })}
                   onRequestLocation={() => locate({ fly: false })}
+                  online={online}
                 />
               </div>
             </div>

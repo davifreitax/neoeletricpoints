@@ -27,7 +27,7 @@ export function MapControls({
   setBasemap,
   onLocate,
   locating,
-  hasLocation,
+  following,
   onHome,
   fullscreenTarget,
 }: {
@@ -36,7 +36,7 @@ export function MapControls({
   setBasemap: (k: string) => void;
   onLocate: () => void;
   locating: boolean;
-  hasLocation: boolean;
+  following: boolean;
   onHome: () => void;
   fullscreenTarget: () => HTMLElement | null;
 }) {
@@ -113,11 +113,11 @@ export function MapControls({
 
       <div className="iem-float flex flex-col divide-y divide-line-soft overflow-hidden">
         <button
-          className="iem-ctrl"
+          className={`iem-ctrl ${following ? '!bg-signal !text-white' : ''}`}
           onClick={onLocate}
-          aria-pressed={hasLocation}
-          aria-label="Minha localização"
-          title="Minha localização"
+          aria-pressed={following}
+          aria-label={following ? 'Parar de seguir minha posição' : 'Seguir minha posição pelo GPS'}
+          title={following ? 'Parar de seguir minha posição' : 'Seguir minha posição pelo GPS'}
         >
           <IconLocate className={locating ? 'animate-spin' : ''} />
         </button>

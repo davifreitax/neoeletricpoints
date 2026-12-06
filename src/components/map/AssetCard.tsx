@@ -4,7 +4,15 @@ import { useState } from 'react';
 import type { PointInfo } from '@/lib/types';
 import { assetStyle, FAMILY_LABEL } from '@/lib/assets';
 import { extraFields, keyFields } from '@/lib/attrs';
-import { distanceMeters, fmtDistance, googleMapsPlace, googleMapsRoute, type LatLon } from '@/lib/geo';
+import {
+  bearing,
+  compassName,
+  distanceMeters,
+  fmtDistance,
+  googleMapsPlace,
+  googleMapsRoute,
+  type LatLon,
+} from '@/lib/geo';
 import { AssetIcon } from '@/components/ui/AssetIcon';
 import {
   IconCheck,
@@ -23,9 +31,11 @@ export function AssetCard({
   onOpenCode,
   onShowFeeder,
   onRequestLocation,
+  online,
 }: {
   point: PointInfo;
   me: LatLon | null;
+  online: boolean;
   onClose: () => void;
   onOpenCode: (code: string) => void;
   onShowFeeder: (feeder: string) => void;
@@ -37,6 +47,7 @@ export function AssetCard({
 
   const dest: LatLon = [point.lat, point.lon];
   const dist = me ? distanceMeters(me, dest) : null;
+  const dir = me ? bearing(me, dest) : null;
   const coordText = `${point.lat.toFixed(6)}, ${point.lon.toFixed(6)}`;
   const fields = keyFields(point);
   const extra = extraFields(point);
@@ -98,6 +109,26 @@ export function AssetCard({
           ))}
         </dl>
 
+        {dist !== null && dir !== null && (
+          <div className="mb-2 flex items-center gap-3 rounded-xl border border-signal/25 bg-signal-soft px-3 py-2">
+            <span
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-paper text-signal shadow-sm"
+              aria-hidden
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" style={{ transform: `rotate(${dir}deg)` }}>
+                <path d="M12 3l6 16-6-3.5L6 19z" fill="currentColor" />
+              </svg>
+            </span>
+            <div className="min-w-0">
+              <p className="text-[11.5px] text-muted">A partir da sua posição (GPS)</p>
+              <p className="text-[13.5px] font-semibold text-ink">
+                {fmtDistance(dist)} a {compassName(dir)}{' '}
+                <span className="font-normal text-muted">({Math.round(dir)}°)</span>
+              </p>
+            </div>
+          </div>
+        )}
+
         <div className="flex items-center justify-between gap-2 rounded-xl bg-canvas px-3 py-2">
           <div className="min-w-0">
             <p className="text-[11.5px] text-muted">Coordenadas</p>
@@ -151,7 +182,11 @@ export function AssetCard({
           {dist !== null && <span className="ml-1 rounded-md bg-white/15 px-1.5 py-0.5 text-xs font-medium">{fmtDistance(dist)}</span>}
         </a>
         <p className="text-center text-[11.5px] text-muted">
-          {me ? 'Rota a partir da sua localização atual, no Google Maps.' : 'O Google Maps usa o GPS do aparelho como ponto de partida.'}
+          {!online
+            ? 'Sem internet: o Google Maps só traça a rota se a área estiver baixada nele. Use a direção acima.'
+            : me
+              ? 'Rota a partir da sua localização atual, no Google Maps.'
+              : 'O Google Maps usa o GPS do aparelho como ponto de partida.'}
         </p>
         <div className="grid grid-cols-2 gap-2">
           <a

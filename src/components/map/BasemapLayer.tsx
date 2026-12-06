@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { TileLayer, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import { loadVectorStyle, type Basemap } from '@/lib/basemaps';
+import { registerMapProtocol } from '@/lib/offline';
 
 /** Mapa vetorial (MapLibre) dentro do Leaflet, carregado sob demanda. */
 function VectorBasemap({ basemap, onFail }: { basemap: Basemap; onFail: () => void }) {
@@ -31,6 +32,7 @@ function VectorBasemap({ basemap, onFail }: { basemap: Basemap; onFail: () => vo
         const [{ maplibreGL }, style] = await Promise.all([
           import('@maplibre/maplibre-gl-leaflet'),
           loadVectorStyle(basemap),
+          registerMapProtocol(),
         ]);
         clearTimeout(timer);
         if (cancelled) return;
